@@ -6,6 +6,10 @@ class Settings(BaseSettings):
     orchestrator_base_url: str = "http://host.docker.internal:18000"
     orchestrator_api_key: str = ""
     session_cookie_name: str = "ai_effect_session"
+    # Personal access tokens for the run API (see docs/RUN_API.md).
+    access_tokens_enabled: bool = True
+    access_tokens_max_per_user: int = 10
+    access_tokens_max_days: int = 365
     session_hours: int = 12
     # Set on a copy of the platform (e.g. staging) whose accounts are synced from the
     # main platform: the main platform's address. Sign-up and password changes are

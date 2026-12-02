@@ -923,3 +923,13 @@ a { color: inherit; }
   .compare-heads > span:first-child { display: none; }
   .run-actions__compare { margin-left: 0; }
 }
+
+/* Access tokens (W3) */
+.access-tokens__created { display: grid; gap: 8px; padding: var(--space-3) var(--space-4); margin: var(--space-3) 0; border-radius: var(--radius-lg); background: var(--warning-100); }
+.access-tokens__value { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.access-tokens__value code { padding: 6px 8px; border-radius: 6px; background: var(--surface, #fff); overflow-wrap: anywhere; font-size: 12px; flex: 1 1 260px; }
+.access-tokens__list { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: 8px; }
+.access-tokens__list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.access-tokens__list .muted { font-size: 12px; }
+.access-tokens__form { grid-template-columns: 1fr 160px auto; align-items: end; }
+@media (max-width: 720px) { .access-tokens__form { grid-template-columns: 1fr; } }

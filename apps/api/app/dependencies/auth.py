@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Callable
 
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -14,10 +14,70 @@ def utc_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+# What a personal access token may do: the run API for scripts. Everything else
+# (administration, publishing, account changes, Design with AI) needs a signed-in session.
+TOKEN_PREFIX = "aie_"
+TOKEN_ROUTES = {
+    ("GET", "/auth/me"),
+    ("GET", "/services"),
+    ("GET", "/services/{service_id}"),
+    ("GET", "/solutions"),
+    ("GET", "/solutions/{solution_id}"),
+    ("POST", "/solutions/{solution_id}/runs"),
+    ("GET", "/runs"),
+    ("GET", "/runs/compare"),
+    ("GET", "/runs/{workflow_id}"),
+    ("GET", "/runs/{workflow_id}/record"),
+    ("GET", "/runs/{workflow_id}/results"),
+    ("GET", "/runs/{workflow_id}/results.zip"),
+    ("POST", "/runs/{workflow_id}/run-again"),
+}
+
+
+def _user_from_access_token(request: Request, raw_token: str, db: Session) -> User:
+    from app.models.access_token import AccessToken
+
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="The access token is not valid, has expired or was revoked.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not settings.access_tokens_enabled or not raw_token.startswith(TOKEN_PREFIX):
+        raise unauthorized
+    token = (
+        db.query(AccessToken)
+        .filter(
+            AccessToken.token_hash == hash_session_token(raw_token),
+            AccessToken.revoked_at.is_(None),
+            AccessToken.expires_at > utc_now(),
+        )
+        .first()
+    )
+    if not token or token.user.status != "active":
+        raise unauthorized
+    route = request.scope.get("route")
+    if (request.method, getattr(route, "path", "")) not in TOKEN_ROUTES:
+        raise HTTPException(
+            status_code=403,
+            detail="Access tokens can only be used for the run API. Sign in on the website for this action.",
+        )
+    if token.last_used_at is None or token.last_used_at < utc_now() - timedelta(minutes=5):
+        token.last_used_at = utc_now()
+        db.commit()
+    request.state.access_token_id = token.id
+    return token.user
+
+
 def get_optional_user(
+    request: Request,
     session_token: str | None = Cookie(default=None, alias=settings.session_cookie_name),
+    authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User | None:
+    if authorization:
+        scheme, _, credentials = authorization.partition(" ")
+        if scheme.lower() == "bearer" and credentials.strip():
+            return _user_from_access_token(request, credentials.strip(), db)
     if not session_token:
         return None
     token_hash = hash_session_token(session_token)
