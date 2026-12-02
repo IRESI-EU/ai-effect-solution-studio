@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import Base, SessionLocal, engine, get_db
 from app.models.deployment import Deployment
 from app.models.run_output_snapshot import RunOutputSnapshot  # noqa: F401  (table creation)
+from app.models.run_record import RunRecord  # noqa: F401  (table creation)
 from app.models.operation_contract import OperationContract
 from app.models.service import Service
 from app.models.solution import Solution
@@ -24,6 +25,7 @@ from app.routers.auth import bootstrap_admin, router as auth_router
 from app.routers.admin_users import router as admin_users_router
 from app.routers.operation_contracts import router as operation_contracts_router
 from app.routers.service_settings import router as service_settings_router
+from app.routers.runs import router as runs_router
 from app.design_ai.router import router as design_ai_router
 from app.design_ai.usage import DesignAIUsage  # noqa: F401  (table creation)
 from app.schemas.data_reference import DataReferencePreviewRequest
@@ -50,7 +52,6 @@ from app.services.data_reference_service import preview_data_reference
 from app.services.orchestrator_adapter import (
     get_workflow_status,
     get_workflow_tasks,
-    submit_to_orchestrator,
 )
 from app.services.runtime_preflight import (
     check_declared_runtime,
@@ -59,7 +60,8 @@ from app.services.runtime_preflight import (
     run_runtime_preflight,
 )
 from app.services.workflow_compiler import compile_to_wp3_payload
-from app.services.run_snapshots import delete_expired_snapshots, saved_preview, watch_workflow
+from app.services.workflow_submission import submit_workflow as submit_and_record_workflow
+from app.services.run_snapshots import delete_expired_snapshots, saved_preview
 from app.services.wp3_importer import import_wp3_package
 from app.schemas.service_import import (
     RuntimeCheckRequest,
@@ -95,6 +97,7 @@ with SessionLocal() as bootstrap_db:
 app = FastAPI(title="AI-EFFECT Solution Studio API", version="0.1.0")
 app.include_router(operation_contracts_router)
 app.include_router(service_settings_router)
+app.include_router(runs_router)
 app.include_router(design_ai_router)
 app.include_router(auth_router)
 app.include_router(admin_users_router)
@@ -698,66 +701,7 @@ def submit_workflow_to_orchestrator_endpoint(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if workflow.solution_id:
-        solution = db.query(Solution).filter(Solution.id == workflow.solution_id).first()
-
-        if not solution:
-            raise HTTPException(status_code=404, detail="Solution not found")
-
-        if not can_manage_owned_record(user, solution.created_by_user_id):
-            raise HTTPException(status_code=403, detail="You can only deploy your own solutions")
-
-        if solution.status == "archived":
-            raise HTTPException(
-                status_code=400,
-                detail="Archived solutions cannot be submitted to the orchestrator.",
-            )
-
-    preflight = run_runtime_preflight(workflow.nodes, db)
-
-    if preflight["status"] == "blocked":
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "message": "Deployment readiness is blocked. Resolve the reported service issues before confirming deployment.",
-                "preflight": preflight,
-            },
-        )
-
-    compiled_payload = compile_to_wp3_payload(workflow, db)
-
-    orchestrator_payload = {
-        "blueprint": compiled_payload["blueprint"],
-        "dockerinfo": compiled_payload["dockerinfo"],
-    }
-
-    if "inputs" in compiled_payload:
-        orchestrator_payload["inputs"] = compiled_payload["inputs"]
-
-    if "services_api_key" in compiled_payload:
-        orchestrator_payload["services_api_key"] = compiled_payload["services_api_key"]
-
-    # Per-node settings. Only sent when present, so orchestrators without
-    # settings support keep accepting workflows that use none.
-    for key in ("parameters", "node_inputs"):
-        if compiled_payload.get(key):
-            orchestrator_payload[key] = compiled_payload[key]
-
-    orchestrator_result = submit_to_orchestrator(orchestrator_payload)
-
-    # Save each step's gRPC output as it completes, so this run's results stay
-    # viewable after later runs replace the services' in-memory copies.
-    if isinstance(orchestrator_result, dict) and orchestrator_result.get("workflow_id"):
-        background_tasks.add_task(watch_workflow, orchestrator_result["workflow_id"])
-
-    if isinstance(orchestrator_result, dict):
-        orchestrator_result["solution_studio_metadata"] = compiled_payload.get(
-            "solution_studio_metadata"
-        )
-
-    return orchestrator_result
-
-
+    return submit_and_record_workflow(workflow, db, user, background_tasks)
 
 
 @app.post("/workflows/validate")

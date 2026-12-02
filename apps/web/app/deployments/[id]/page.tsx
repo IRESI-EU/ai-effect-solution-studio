@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, CircleX, Server } from "lucide-react";
 import { serviceText } from "../../../lib/service-presentation";
+import { RunActions, RunRecordPanel, useRunRecord } from "../../../components/run-record";
 import { DATA_RULE_LABELS, hostingOf, hostingPlace, type Hosting } from "../../../lib/service-hosting";
 import { useEffect, useRef, useState } from "react";
 
@@ -211,6 +212,7 @@ export default function DeploymentDetailPage({
   }, [params]);
 
   const runStatus = (workflow?.status || deploymentRecord?.status || "").toLowerCase();
+  const { record: runRecord, missing: runRecordMissing } = useRunRecord(workflowId);
   const completedSteps = tasks.filter((task: any) => task.status === "completed").length;
 
   return (
@@ -248,6 +250,8 @@ export default function DeploymentDetailPage({
           </dl>
         </section>
       )}
+
+      {workflowId && <RunActions workflowId={workflowId} record={runRecord} finished={["completed", "failed"].includes(runStatus)} />}
 
       <section className="section">
         <h2 className="section__title">Steps</h2>
@@ -288,6 +292,8 @@ export default function DeploymentDetailPage({
           ))}
         </ol>
       </section>
+
+      <RunRecordPanel record={runRecord} missing={runRecordMissing} />
 
       {(previewLoading || preview) && (
         <section ref={previewSectionRef} className="ae-card section run-preview deployment-preview-card" aria-live="polite">
