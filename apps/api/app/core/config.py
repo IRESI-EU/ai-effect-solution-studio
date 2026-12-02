@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     orchestrator_api_key: str = ""
     session_cookie_name: str = "ai_effect_session"
     session_hours: int = 12
+    # Set on a copy of the platform (e.g. staging) whose accounts are synced from the
+    # main platform: the main platform's address. Sign-up and password changes are
+    # then refused here and people are pointed to it.
+    accounts_managed_by: str = ""
     secure_cookies: bool = False
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: str = ""

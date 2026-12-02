@@ -864,3 +864,8 @@ a { color: inherit; }
 .ai-ask__pair { display: grid; gap: var(--space-2); }
 .ai-ask__pair p { margin: 0; white-space: pre-wrap; }
 @media (max-width: 760px) { .ai-consent__fields > div { grid-template-columns: 1fr; } .ai-suggestion { flex-direction: column; } }
+.copy-banner { padding: 6px var(--space-6); background: #fff7e0; border-bottom: 1px solid #f5d39b; color: #7a4b00; font: 500 13px/19px var(--font-sans); }
+.copy-banner a { color: inherit; font-weight: 600; }
+.managed-accounts-note { display: grid; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--brand-50); }
+.managed-accounts-note p { margin: 0; font: 400 14px/21px var(--font-sans); color: var(--ink-900); }
+.managed-accounts-note .ae-btn { justify-self: start; }

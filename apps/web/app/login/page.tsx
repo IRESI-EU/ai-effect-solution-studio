@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { hostOf, useAccountsManagedBy } from "../../lib/accounts-config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { LockKeyhole } from "lucide-react";
@@ -14,6 +15,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const accountsManagedBy = useAccountsManagedBy();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -44,7 +46,7 @@ function LoginForm() {
       <section className="auth-form-panel">
         <div className="auth-form-card">
           <div className="auth-form-icon"><LockKeyhole size={24} /></div>
-          <span className="auth-eyebrow">Secure workspace</span><h2>Sign in</h2><p>Use the email address approved by the platform administrator.</p>
+          <span className="auth-eyebrow">Secure workspace</span><h2>Sign in</h2><p>{accountsManagedBy ? <>This is a test copy of the platform. Sign in with your <strong>{hostOf(accountsManagedBy)}</strong> email and password.</> : "Use the email address approved by the platform administrator."}</p>
           <form onSubmit={submit} className="auth-form">
             <label>Email address<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
