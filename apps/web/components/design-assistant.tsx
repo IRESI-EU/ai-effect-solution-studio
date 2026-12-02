@@ -2,6 +2,7 @@
 
 import { ArrowUp, CircleCheck, ChevronDown, Circle, GripVertical, Move, Spline, Sparkles, MousePointerClick } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AllowanceNotice, aiErrorMessage, allowanceExhausted, type AllowanceStatus } from "./ai-allowance";
 
 export type ProposedStep = {
   ref: string;
@@ -30,7 +31,7 @@ type ChatTurn = {
 /** A next step offered under the chat; act() changes the canvas and may return a note for the chat. */
 export type AssistantSuggestion = { id: string; label: string; act: () => string | null | void };
 
-type Status = { enabled: boolean; provider: string; model: string; daily_limit: number; used_last_24h: number };
+type Status = { enabled: boolean; provider: string; model: string; daily_limit: number; used_last_24h: number } & AllowanceStatus;
 
 const EXAMPLES = [
   "Generate German grid load and production time series with 2 decimal places",
@@ -100,7 +101,10 @@ export function DesignAssistant({
         }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `The assistant is unavailable (HTTP ${res.status}).`);
+      if (!res.ok) {
+        if (data?.detail?.code === "allowance_exhausted") setStatus((s) => (s ? { ...s, ...data.detail } : s));
+        throw new Error(aiErrorMessage(data?.detail, `The assistant is unavailable (HTTP ${res.status}).`));
+      }
       const replyText: string = data.reply || "";
       const askAgain = data.clarifying_question && !replyText.trim().endsWith("?");
       const reply =
@@ -119,7 +123,12 @@ export function DesignAssistant({
         turn.applied = true;
       }
       setTurns([...history, turn]);
-      setStatus((s) => (s ? { ...s, used_last_24h: s.used_last_24h + 1 } : s));
+      setStatus((s) => (s ? {
+        ...s,
+        used_last_24h: s.used_last_24h + 1,
+        used_total: s.used_total + 1,
+        remaining_total: s.remaining_total === null ? null : Math.max(0, s.remaining_total - 1),
+      } : s));
     } catch (e) {
       setError(e instanceof Error ? e.message : "The assistant is unavailable.");
       setTurns(history.slice(0, -1));
@@ -175,7 +184,11 @@ export function DesignAssistant({
         <div>
           <strong>Assistant</strong>
           <small>
-            {status ? `${status.model} · ${Math.max(0, status.daily_limit - status.used_last_24h)} requests left today` : "Builds workflows from the catalogue"}
+            {status
+              ? `${status.model} · ${status.remaining_total !== null && status.remaining_total !== undefined
+                  ? `${status.remaining_total} of ${status.total_limit} AI requests left`
+                  : `${Math.max(0, status.daily_limit - status.used_last_24h)} requests left today`}`
+              : "Builds workflows from the catalogue"}
           </small>
         </div>
       </div>
@@ -230,6 +243,9 @@ export function DesignAssistant({
         </div>
       )}
 
+      {status && allowanceExhausted(status) ? (
+        <AllowanceNotice status={status} onChange={(next) => setStatus((s) => (s ? { ...s, ...next } : s))} />
+      ) : (
       <div className="assistant-input">
         <textarea
           aria-label="Describe your experiment"
@@ -248,6 +264,7 @@ export function DesignAssistant({
           <ArrowUp size={18} aria-hidden="true" />
         </button>
       </div>
+      )}
       <div className="assistant-actions">
         {canUndo && <button type="button" onClick={onUndo} disabled={busy}>Undo last AI change</button>}
         {turns.length > 0 && <button type="button" onClick={() => { setTurns([]); setGuideOpen(true); }} disabled={busy}>Start over</button>}

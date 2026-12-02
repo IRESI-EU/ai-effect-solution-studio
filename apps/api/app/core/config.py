@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     design_ai_model: str = "gpt-4.1-mini"
     design_ai_timeout_seconds: int = 60
     design_ai_daily_requests_per_user: int = 40
+    # Total AI requests each person may make (0 = no total limit). When used up,
+    # people can ask for more and an administrator approves extra requests.
+    design_ai_total_requests_per_user: int = 0
+    design_ai_default_top_up: int = 100
 
 
 settings = Settings()

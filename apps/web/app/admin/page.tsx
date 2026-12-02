@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ServiceRuntimeManager } from "../../components/service-runtime-manager";
+import { AiAllowanceRequests } from "../../components/admin-ai-allowance";
 
 
 type Service = {
@@ -306,6 +307,8 @@ export default function AdminPage() {
             Refresh
           </button>
         </div>
+
+        <AiAllowanceRequests />
 
         <section className="card" style={{ marginTop: 24, overflow: "hidden" }}>
           <div style={{ padding: 20, borderBottom: "1px solid #e4e9f2" }}>
