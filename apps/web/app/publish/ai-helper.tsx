@@ -9,8 +9,9 @@
 
 import { ArrowRight, MessageCircleQuestion, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AllowanceNotice, aiErrorMessage, type AllowanceStatus } from "../../components/ai-allowance";
 
-type Status = { available: boolean; model: string; left: number };
+type Status = { available: boolean; model: string; left: number; allowance: AllowanceStatus };
 type Fields = Record<string, string>;
 
 export function useHelperStatus(): Status | null {
@@ -20,10 +21,18 @@ export function useHelperStatus(): Status | null {
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (!data) return;
+        const daily = Math.max(0, Number(data.daily_limit || 0) - Number(data.used_last_24h || 0));
+        const total = data.remaining_total === null || data.remaining_total === undefined ? null : Number(data.remaining_total);
         setStatus({
           available: Boolean(data.onboarding_helper),
           model: String(data.model || "AI model"),
-          left: Math.max(0, Number(data.daily_limit || 0) - Number(data.used_last_24h || 0)),
+          left: total === null ? daily : Math.min(daily, total),
+          allowance: {
+            total_limit: data.total_limit ?? null,
+            used_total: Number(data.used_total || 0),
+            remaining_total: total,
+            request_pending: Boolean(data.request_pending),
+          },
         });
       })
       .catch(() => setStatus(null));
@@ -39,7 +48,7 @@ async function askHelper(task: "draft" | "explain" | "ask", fields: Fields) {
     body: JSON.stringify({ task, fields }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `The helper is unavailable (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(aiErrorMessage(data?.detail, `The helper is unavailable (HTTP ${response.status}).`));
   return data as { result: Record<string, unknown>; removed_secrets: number; model: string };
 }
 
@@ -53,6 +62,10 @@ function SendPreview({ fields, status, busy, onSend, onCancel, sendLabel = "Send
   fields: Fields; status: Status; busy: boolean; onSend: () => void; onCancel?: () => void; sendLabel?: string;
 }) {
   const shown = Object.entries(fields).filter(([, value]) => value.trim());
+  const [allowance, setAllowance] = useState<AllowanceStatus>(status.allowance);
+  if (allowance.total_limit !== null && allowance.remaining_total === 0) {
+    return <AllowanceNotice status={allowance} onChange={(next) => setAllowance((current) => ({ ...current, ...next }))} />;
+  }
   return (
     <div className="ai-consent">
       <p className="ai-consent__title"><ShieldCheck size={15} aria-hidden="true" /> This text will be sent to {status.model}:</p>
@@ -62,7 +75,7 @@ function SendPreview({ fields, status, busy, onSend, onCancel, sendLabel = "Send
         ))}
       </dl>
       <p className="ai-consent__note">
-        Nothing else is sent, and nothing is saved by the helper. Anything that looks like a password or key is removed first. {status.left} AI requests left today.
+        Nothing else is sent, and nothing is saved by the helper. Anything that looks like a password or key is removed first. {status.allowance.remaining_total !== null ? `${status.allowance.remaining_total} of ${status.allowance.total_limit} AI requests left.` : `${status.left} AI requests left today.`}
       </p>
       <div className="ai-consent__actions">
         {onCancel && <button type="button" className="ae-btn ae-btn--secondary" onClick={onCancel} disabled={busy}>Cancel</button>}
