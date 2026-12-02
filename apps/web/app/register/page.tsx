@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { hostOf, useAccountsManagedBy } from "../../lib/accounts-config";
 import { UserPlus } from "lucide-react";
 import type { NodeCode, UserRole } from "../../components/auth-context";
 
@@ -17,6 +18,7 @@ export default function RegisterPage() {
   const [node, setNode] = useState<NodeCode | "">("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const accountsManagedBy = useAccountsManagedBy();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -51,6 +53,12 @@ export default function RegisterPage() {
       <section className="auth-form-panel">
         <div className="auth-form-card auth-form-card-wide">
           <div className="auth-form-icon"><UserPlus size={24} /></div><span className="auth-eyebrow">Approval required</span><h2>Create an access request</h2>
+          {accountsManagedBy ? (
+            <div className="managed-accounts-note">
+              <p>This is a test copy of the platform. Accounts come from <strong>{hostOf(accountsManagedBy)}</strong>: request access there, and once it is approved you can sign in here the next day with the same email and password.</p>
+              <a className="ae-btn ae-btn--primary" href={`${accountsManagedBy.replace(/\/$/, "")}/register`}>Request access on {hostOf(accountsManagedBy)}</a>
+            </div>
+          ) : (
           <form onSubmit={submit} className="auth-form auth-form-grid">
             <label>Full name<input required minLength={2} autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
             <label>Email address<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -60,6 +68,7 @@ export default function RegisterPage() {
             {error && <div className="auth-error auth-form-full" role="alert">{error}</div>}
             <button className="auth-form-full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit registration request"}</button>
           </form>
+          )}
           <p className="auth-footer-copy">Already approved? <Link href="/login">Sign in</Link></p>
         </div>
       </section>

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { nodeLabels, roleLabels, useAuth, type UserRole } from "./auth-context";
+import { hostOf, useAccountsManagedBy } from "../lib/accounts-config";
 
 const signedIn: UserRole[] = ["solution_designer", "node_manager", "platform_admin"];
 const navGroups: { label: string; items: { label: string; href: string; icon: typeof LayoutDashboard; roles: UserRole[] | null }[] }[] = [
@@ -37,6 +38,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const environmentLabel = process.env.NEXT_PUBLIC_ENVIRONMENT_LABEL || "Local environment";
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const accountsManagedBy = useAccountsManagedBy();
 
   const visibleGroups = useMemo(
     () =>
@@ -141,6 +143,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
+        {accountsManagedBy && (
+          <div className="copy-banner" role="note">
+            Test copy of the AI-EFFECT platform: use it to try things out. Data here may be reset. Accounts come from{" "}
+            <a href={accountsManagedBy}>{hostOf(accountsManagedBy)}</a>.
+          </div>
+        )}
         <main className="content-surface">{children}</main>
       </div>
     </div>

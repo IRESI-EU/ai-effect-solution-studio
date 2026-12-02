@@ -263,3 +263,29 @@ def test_password_change_revokes_sessions_and_replaces_password(client, anonymou
         json={"email": email, "password": "UpdatedResearchPassword456"},
     )
     assert new_password.status_code == 200
+
+
+def test_copy_with_accounts_managed_elsewhere_refuses_signup_and_password_change(client, anonymous_client, monkeypatch):
+    from app.core.config import settings
+
+    email = f"managed-{uuid4().hex[:8]}@example.org"
+    registration = register_user(anonymous_client, email=email, role="solution_designer")
+    assert registration.status_code == 201
+    assert approve_user(client, registration.json()).status_code == 200
+    assert anonymous_client.post("/auth/login", json={"email": email, "password": "ResearchPassword123"}).status_code == 200
+    assert anonymous_client.get("/auth/config").json() == {"accounts_managed_by": None}
+
+    monkeypatch.setattr(settings, "accounts_managed_by", "https://platform.example.org")
+    assert anonymous_client.get("/auth/config").json() == {"accounts_managed_by": "https://platform.example.org"}
+
+    refused = register_user(anonymous_client, email=f"new-{uuid4().hex[:8]}@example.org", role="solution_designer")
+    assert refused.status_code == 403
+    assert "https://platform.example.org" in refused.json()["detail"]
+
+    change = anonymous_client.post(
+        "/auth/change-password",
+        json={"current_password": "ResearchPassword123", "new_password": "UpdatedResearchPassword456"},
+    )
+    assert change.status_code == 403
+    # Signing in keeps working with the synced password.
+    assert anonymous_client.get("/auth/me").status_code == 200

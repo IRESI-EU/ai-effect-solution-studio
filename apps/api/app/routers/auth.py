@@ -17,6 +17,15 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 _DUMMY_PASSWORD_HASH = hash_password("NotARealPassword123")
 
 
+def _refuse_if_accounts_managed_elsewhere(action: str) -> None:
+    if settings.accounts_managed_by:
+        raise HTTPException(
+            status_code=403,
+            detail=f"This is a test copy of the platform; accounts come from {settings.accounts_managed_by}. "
+            f"Please {action} there; it applies here the next day.",
+        )
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
@@ -35,6 +44,7 @@ def _set_session_cookie(response: Response, token: str) -> None:
 
 @router.post("/register", response_model=UserRead, status_code=201)
 def register(payload: RegistrationRequest, db: Session = Depends(get_db)):
+    _refuse_if_accounts_managed_elsewhere("request access")
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing:
         raise HTTPException(status_code=409, detail="An account already exists for this email")
@@ -112,6 +122,12 @@ def logout(
     return Response(status_code=204, headers=response.headers)
 
 
+@router.get("/config")
+def auth_config():
+    """Public: tells the sign-in pages whether accounts are managed on another platform."""
+    return {"accounts_managed_by": settings.accounts_managed_by or None}
+
+
 @router.get("/me", response_model=UserRead)
 def current_user(user: User = Depends(get_current_user)):
     return user
@@ -124,6 +140,7 @@ def change_password(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    _refuse_if_accounts_managed_elsewhere("change your password")
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     if verify_password(payload.new_password, user.password_hash):
