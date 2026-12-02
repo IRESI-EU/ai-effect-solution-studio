@@ -3,6 +3,8 @@
 import { Check, CircleAlert, CircleCheck, LoaderCircle, MapPin, Pencil, PlugZap, TriangleAlert } from "lucide-react";
 import { SettingsRowsEditor, type SettingRow } from "../../components/service-settings-editor";
 import type { SettingsDefinition } from "../../components/node-settings";
+import type { HostingForm } from "../../components/service-hosting-editor";
+import { DATA_RULE_LABELS, RUNS_AT_LABELS } from "../../lib/service-hosting";
 import { useMemo, useState, type ReactNode } from "react";
 import { ServiceIcon } from "../../components/builder/service-icon";
 import {
@@ -176,6 +178,7 @@ const INTERFACES: { key: InterfaceChoice; title: string; text: string; badge?: s
 export function ConnectStep({
   form, update, protoOperations, runtime, onRuntime, connection, testing, onTestConnection,
   settingsChannel, settingsRows, onSettingsChannel, onSettingsRows, onAddFirstSetting, settingsError,
+  hosting, onHosting, hostingError,
 }: {
   form: GuidedServiceForm; update: Update; protoOperations: ProtoOperation[]; runtime: RuntimeChoice; onRuntime: (value: RuntimeChoice) => void;
   connection: ConnectionResult | null; testing: boolean; onTestConnection: () => void;
@@ -183,6 +186,7 @@ export function ConnectStep({
   onSettingsChannel: (channel: SettingsDefinition["channel"]) => void;
   onSettingsRows: (change: (current: SettingRow[]) => SettingRow[]) => void;
   onAddFirstSetting: () => void; settingsError: string | null;
+  hosting: HostingForm; onHosting: (patch: Partial<HostingForm>) => void; hostingError: string | null;
 }) {
   function pickOperation(name: string) {
     const operation = protoOperations.find((candidate) => candidate.name === name);
@@ -280,6 +284,41 @@ export function ConnectStep({
         {settingsError && <p className="wizard-error" role="alert"><CircleAlert size={15} aria-hidden="true" /> {settingsError}</p>}
       </section>
 
+      <section className="wizard-settings">
+        <h3 className="wizard-section">Where it runs</h3>
+        <p className="wizard-card__lead">
+          Designers see this on the service, in the Builder and on every run. If it needs hardware or data that must stay at your node, say so here.
+        </p>
+        <div className="wizard-grid">
+          <label className="ae-field">
+            <span className="ae-field__label">Runs at</span>
+            <select className="ae-select" value={hosting.runs_at} onChange={(event) => onHosting({ runs_at: event.target.value as HostingForm["runs_at"] })}>
+              {Object.entries(RUNS_AT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {hosting.runs_at !== "hub" && (
+            <TextField label="Site" value={hosting.site} onChange={(value) => onHosting({ site: value })} placeholder="Danish Node, DTU Risø" />
+          )}
+          <TextField label="Operated by (optional)" value={hosting.operator} onChange={(value) => onHosting({ operator: value })} hint="Who keeps it running. Defaults to the provider." />
+          <label className="ae-field">
+            <span className="ae-field__label">May it be downloaded and run elsewhere?</span>
+            <select className="ae-select" value={hosting.portable} onChange={(event) => onHosting({ portable: event.target.value as HostingForm["portable"] })}>
+              <option value="">Not stated</option>
+              <option value="yes">Yes, it is portable</option>
+              <option value="no">No, only where it is hosted</option>
+            </select>
+          </label>
+          <label className="ae-field">
+            <span className="ae-field__label">Data</span>
+            <select className="ae-select" value={hosting.data_rule} onChange={(event) => onHosting({ data_rule: event.target.value as HostingForm["data_rule"] })}>
+              <option value="">Not stated</option>
+              {Object.entries(DATA_RULE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        {hostingError && <p className="wizard-error" role="alert"><CircleAlert size={15} aria-hidden="true" /> {hostingError}</p>}
+      </section>
+
       <details className="wizard-advanced">
         <summary>Advanced connection details</summary>
         <div className="wizard-grid">
@@ -303,11 +342,11 @@ export function ConnectStep({
 
 /* ------------------------------------------------------------------ Review */
 
-export function ReviewStep({ form, nodeLabel, preview, checking, onRecheck, onEdit, evidence, onEvidence, acknowledged, onAcknowledge, catalogue, settings, connection, aiSlot }: {
+export function ReviewStep({ form, nodeLabel, preview, checking, onRecheck, onEdit, evidence, onEvidence, acknowledged, onAcknowledge, catalogue, settings, connection, aiSlot, hosting }: {
   form: GuidedServiceForm; nodeLabel: string | null; preview: PreviewResponse | null; checking: boolean; onRecheck: () => void;
   onEdit: (step: "describe" | "connect") => void; evidence: Evidence; onEvidence: (key: keyof Evidence, value: boolean) => void;
   acknowledged: boolean; onAcknowledge: (value: boolean) => void; catalogue: CatalogueEntry[];
-  settings: SettingsDefinition | null; connection: ConnectionResult | null; aiSlot?: ReactNode;
+  settings: SettingsDefinition | null; connection: ConnectionResult | null; aiSlot?: ReactNode; hosting?: HostingForm;
 }) {
   const service = {
     name: form.name || "New service",
@@ -374,6 +413,7 @@ export function ReviewStep({ form, nodeLabel, preview, checking, onRecheck, onEd
         <div><dt>Called through</dt><dd>{INTERFACES.find((option) => option.key === form.interfaceType)?.title} · operation <code>{form.operationName}</code></dd><button type="button" className="link-button" onClick={() => onEdit("connect")}>Edit</button></div>
         <div><dt>Container</dt><dd><code>{form.image || form.dockerfile}</code> as <code>{form.containerName}:{form.internalPort}</code></dd></div>
         <div><dt>Settings</dt><dd>{settings ? Object.entries(settings.schema.properties).map(([name, prop]) => prop.title || name).join(", ") : "None (fixed settings)"}</dd></div>
+        <div><dt>Runs at</dt><dd>{!hosting || hosting.runs_at === "hub" ? RUNS_AT_LABELS.hub : hosting.site || RUNS_AT_LABELS[hosting.runs_at]}{hosting?.data_rule ? ` · ${DATA_RULE_LABELS[hosting.data_rule].toLowerCase()}` : ""}</dd></div>
         <div><dt>Connection</dt><dd>{connection ? (connection.status === "ready" ? "Reached by the platform" : "Not reachable yet") : "Not tested"}</dd></div>
         <div><dt>Catalogue ID</dt><dd><code>{form.serviceId}</code></dd></div>
       </dl>

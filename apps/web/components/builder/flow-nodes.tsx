@@ -1,7 +1,7 @@
 "use client";
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { MapPin } from "lucide-react";
+import { MapPin, Server } from "lucide-react";
 import type { ServiceIcon as ServiceIconKind, ServiceStage } from "../../lib/service-presentation";
 import { ServiceIcon } from "./service-icon";
 
@@ -10,6 +10,8 @@ export type ServiceNodeView = {
   title: string;
   version: string | null;
   nodeLabel: string | null;
+  /** Where it runs, when that is not the AI-EFFECT server. */
+  runsAt: string | null;
   icon: ServiceIconKind;
   stage: ServiceStage;
   input: string | null;
@@ -38,6 +40,7 @@ export function ServiceNode({ data, selected }: NodeProps<ServiceFlowNode>) {
       <div className="flow-card__meta">
         {view.version && <span className="flow-card__version">v{view.version.replace(/^v/i, "")}</span>}
         {view.nodeLabel && <span className="flow-card__node"><MapPin size={10} aria-hidden="true" />{view.nodeLabel}</span>}
+        {view.runsAt && <span className="flow-card__runs" title={`Runs at ${view.runsAt}`}><Server size={10} aria-hidden="true" />{view.runsAt}</span>}
         {view.deprecated && <span className="flow-card__deprecated">Deprecated</span>}
         {view.settingsCount > 0 && <span className="flow-card__settings">{view.settingsCount} setting{view.settingsCount === 1 ? "" : "s"}</span>}
       </div>

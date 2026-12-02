@@ -887,3 +887,9 @@ a { color: inherit; }
 .admin-allowance__actions label { display: flex; align-items: center; gap: 6px; font: 500 13px/18px var(--font-sans); }
 .admin-allowance__actions input { width: 90px; }
 .admin-allowance__actions .ae-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Where a service runs (W1) */
+.flow-card__runs { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-700); font: 600 10px/16px var(--font-sans); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ae-service__runs { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-600); font: 500 12px/18px var(--font-sans); }
+.service-section .section__title { display: flex; align-items: center; gap: 8px; }
+.run-step__site { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-600); font: 500 12px/18px var(--font-sans); }

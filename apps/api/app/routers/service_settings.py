@@ -7,6 +7,7 @@ from app.db import get_db
 from app.dependencies.auth import can_manage_service, require_service_publisher
 from app.models.service import Service
 from app.models.user import User
+from app.services.service_hosting import HOSTING_KEY, HostingError, get_hosting, normalize_hosting
 from app.services.service_settings import (
     SETTINGS_KEY,
     SettingsDefinitionError,
@@ -56,3 +57,36 @@ def write_service_settings(
     db.commit()
     db.refresh(service)
     return {"service_id": service.id, "settings": get_definition(service)}
+
+
+@router.get("/services/{service_id}/hosting")
+def read_service_hosting(service_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Where the service runs, who operates it, and what may leave its site."""
+    service = _get_service(service_id, db)
+    return {"service_id": service.id, "hosting": get_hosting(service)}
+
+
+@router.put("/services/{service_id}/hosting")
+def write_service_hosting(
+    service_id: str,
+    hosting: dict[str, Any] | None = Body(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_service_publisher),
+) -> dict[str, Any]:
+    """Declare (or, with an empty body, clear) where a service runs."""
+    service = _get_service(service_id, db)
+    if not can_manage_service(user, service.owner_node):
+        raise HTTPException(status_code=403, detail="You can only manage hosting for your node's services")
+    contract = dict(service.interface_contract or {})
+    if hosting:
+        try:
+            contract[HOSTING_KEY] = normalize_hosting(hosting)
+        except HostingError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        contract.pop(HOSTING_KEY, None)
+    service.interface_contract = contract
+    db.commit()
+    db.refresh(service)
+    return {"service_id": service.id, "hosting": get_hosting(service)}
+

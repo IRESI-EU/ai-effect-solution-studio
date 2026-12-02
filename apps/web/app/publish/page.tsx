@@ -20,6 +20,7 @@ import {
 import { PackageImportPanel } from "./package-import";
 import { AskHelper, DraftHelper, ExplainHelper, useHelperStatus } from "./ai-helper";
 import { emptyRow, toDefinition, toRows, type SettingRow } from "../../components/service-settings-editor";
+import { emptyHostingForm, hostingFormFromManifest, hostingFormIsEmpty, toDeclaration, type HostingForm } from "../../components/service-hosting-editor";
 import type { SettingsDefinition } from "../../components/node-settings";
 import { ConnectStep, DescribeStep, ReviewStep, TextField, type CatalogueEntry, type ConnectionResult, type PreviewResponse, type RuntimeChoice, type Evidence } from "./wizard-steps";
 import { workshopExamples, type WorkshopExample } from "./workshop-examples";
@@ -36,6 +37,7 @@ type Draft = {
   idEdited: boolean;
   settingsChannel: SettingsDefinition["channel"];
   settingsRows: SettingRow[];
+  hosting?: HostingForm;
 };
 
 const DRAFT_KEY = "publish.draft.v2";
@@ -48,7 +50,7 @@ const STEPS: { key: Step; label: string; hint: string }[] = [
 
 const newDraft = (): Draft => ({
   source: null, step: "start", form: { ...emptyGuidedForm }, base: null, origin: { kind: "form", label: "Form" }, idEdited: false,
-  settingsChannel: "parameters", settingsRows: [],
+  settingsChannel: "parameters", settingsRows: [], hosting: { ...emptyHostingForm },
 });
 const initialEvidence: Evidence = { revisionPinned: false, imageReviewed: false, secretsExternal: false, healthVerified: false };
 
@@ -186,6 +188,7 @@ export default function PublishServicePage() {
     setDraft({
       source: draft.source || "container", step: "describe", form, base, origin, idEdited: Boolean(form.serviceId),
       settingsChannel: declared?.channel || "parameters", settingsRows: rows,
+      hosting: hostingFormFromManifest(base?.hosting),
     });
     setConnection(null);
     setPreview(null);
@@ -278,12 +281,24 @@ export default function PublishServicePage() {
     }
   }, [draft.settingsChannel, draft.settingsRows]);
 
+  const hostingForm = draft.hosting || emptyHostingForm;
+  const hostingResult = useMemo(() => {
+    if (hostingFormIsEmpty(hostingForm)) return { declaration: null, error: null as string | null };
+    try {
+      return { declaration: toDeclaration(hostingForm), error: null };
+    } catch (caught) {
+      return { declaration: null, error: caught instanceof Error ? caught.message : "Check where it runs." };
+    }
+  }, [hostingForm]);
+
   const manifest = useMemo(() => {
     const merged = mergeManifest(draft.base, form);
     if (settingsResult.definition) merged.settings = settingsResult.definition;
     else delete merged.settings;
+    if (hostingResult.declaration) merged.hosting = hostingResult.declaration;
+    else delete merged.hosting;
     return merged;
-  }, [draft.base, form, settingsResult]);
+  }, [draft.base, form, settingsResult, hostingResult]);
 
   async function checkWithPlatform() {
     setBusy("check");
@@ -349,6 +364,7 @@ export default function PublishServicePage() {
     !form.operationName.trim() && "the operation",
     !form.image.trim() && !form.dockerfile.trim() && "a Docker image",
     settingsResult.error && "valid settings",
+    hostingResult.error && "where it runs",
   ].filter(Boolean) as string[];
   const stepIndex = STEPS.findIndex((step) => step.key === draft.step);
   const packageMode = draft.source === "package" && draft.step === "start";
@@ -509,6 +525,9 @@ export default function PublishServicePage() {
             onSettingsRows={(change) => setDraft((current) => ({ ...current, settingsRows: change(current.settingsRows) }))}
             onAddFirstSetting={() => setSettings({ settingsRows: [emptyRow()] })}
             settingsError={settingsResult.error}
+            hosting={hostingForm}
+            onHosting={(patch) => setDraft((current) => ({ ...current, hosting: { ...(current.hosting || emptyHostingForm), ...patch } }))}
+            hostingError={hostingResult.error}
           />
           <WizardNav onBack={() => goTo("describe")} onNext={() => goTo("review")} nextLabel="Review" nextDisabled={connectMissing.length > 0} missing={connectMissing} />
         </section>
@@ -529,6 +548,7 @@ export default function PublishServicePage() {
             onAcknowledge={setAcknowledged}
             catalogue={catalogue}
             settings={settingsResult.definition}
+            hosting={hostingForm}
             connection={connection}
             aiSlot={
               <ExplainHelper

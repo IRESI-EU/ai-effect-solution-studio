@@ -24,6 +24,7 @@ import { apiErrorMessage } from "../../lib/solution-design";
 import { NodeSettingsPanel, settingsDefinitionOf, settingsErrors, type SettingsValues } from "../../components/node-settings";
 import { DesignAssistant, type AssistantSuggestion, type ProposedWorkflow } from "../../components/design-assistant";
 import { builderNodeTypes, type ServiceNodeView } from "../../components/builder/flow-nodes";
+import { hostingOf, hostingPlace } from "../../lib/service-hosting";
 import { SERVICE_DRAG_TYPE, ServicePalette, displayVersion, nodeLabelOf } from "../../components/builder/service-palette";
 import { WORKFLOW_OUTPUT, WORKFLOW_START, serviceIcon, servicePorts, serviceStage, serviceText } from "../../lib/service-presentation";
 import Link from "next/link";
@@ -327,6 +328,7 @@ function BuilderContent() {
           title: serviceText(service).title,
           version: displayVersion(service.version),
           nodeLabel: nodeLabelOf(service.owner_node),
+          runsAt: hostingOf(service).runs_at === "hub" ? null : hostingPlace(hostingOf(service)),
           icon: serviceIcon(service),
           stage: serviceStage(service, services),
           input: ports.input,

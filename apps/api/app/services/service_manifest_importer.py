@@ -5,6 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from app.services.service_hosting import HOSTING_KEY, HostingError, normalize_hosting
 from app.services.service_settings import SETTINGS_KEY, SettingsDefinitionError, normalize_definition
 from app.schemas.service_import import (
     NormalizedImportedService,
@@ -367,6 +368,12 @@ def add_design_and_settings(
                 clean["keywords"] = words[:MAX_KEYWORDS]
         if clean:
             interface_contract["design"] = clean
+
+    if manifest.get("hosting") is not None:
+        try:
+            interface_contract[HOSTING_KEY] = normalize_hosting(manifest["hosting"])
+        except HostingError as exc:
+            validation.append(ValidationMessage(level="error", message=f"hosting: {exc}"))
 
     if manifest.get("settings") is not None:
         try:

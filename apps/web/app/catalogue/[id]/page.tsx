@@ -3,6 +3,8 @@ import { ArrowLeft, Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { ServiceSettingsEditor } from "../../../components/service-settings-editor";
 import { settingsDefinitionOf } from "../../../lib/service-settings";
+import { ServiceHostingEditor } from "../../../components/service-hosting-editor";
+import { hostingOf } from "../../../lib/service-hosting";
 import { serviceText } from "../../../lib/service-presentation";
 
 type Service = {
@@ -239,6 +241,8 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               <p>{text.produces}</p>
             </div>
           </section>
+
+          <ServiceHostingEditor serviceId={service.id} ownerNode={service.owner_node || null} initial={hostingOf(service)} />
 
           <ServiceSettingsEditor serviceId={service.id} ownerNode={service.owner_node || null} initial={settingsDefinitionOf(service)} />
 
