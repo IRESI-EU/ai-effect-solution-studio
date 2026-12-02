@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Plus, Search, Server, SlidersHorizontal } from "lucide-react";
 import { settingsDefinitionOf } from "../../lib/service-settings";
 import { serviceText } from "../../lib/service-presentation";
+import { hostingOf, hostingPlace } from "../../lib/service-hosting";
 
 type Service = {
   id: string;
@@ -198,6 +199,7 @@ export default async function CataloguePage({
                   <Link href={`/catalogue/${service.id}`} className="catalogue-card-link">{text.title}</Link>
                 </h2>
                 <p className="ae-service__desc">{text.purpose}</p>
+                <span className="ae-service__runs"><Server size={13} aria-hidden="true" />Runs at {hostingPlace(hostingOf(service))}</span>
                 <div className="ae-service__foot">
                   <span className="ae-service__io">{settingsSummary(service)}</span>
                   <span className="catalogue-card-actions">

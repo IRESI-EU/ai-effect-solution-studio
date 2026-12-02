@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, CircleX } from "lucide-react";
+import { ArrowLeft, CircleX, Server } from "lucide-react";
 import { serviceText } from "../../../lib/service-presentation";
+import { DATA_RULE_LABELS, hostingOf, hostingPlace, type Hosting } from "../../../lib/service-hosting";
 import { useEffect, useRef, useState } from "react";
 
 type DeploymentRecord = {
@@ -142,6 +143,20 @@ export default function DeploymentDetailPage({
     }
   }
 
+  // Where each step runs: the service's current hosting declaration, matched by container name.
+  const [hostingByContainer, setHostingByContainer] = useState<Record<string, Hosting>>({});
+  useEffect(() => {
+    fetch("/api/services", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((services: { container_name?: string; provider?: string | null; interface_contract?: Record<string, unknown> | null }[]) => {
+        const map: Record<string, Hosting> = {};
+        for (const service of services || []) if (service.container_name) map[service.container_name] = hostingOf(service);
+        setHostingByContainer(map);
+      })
+      .catch(() => undefined);
+  }, []);
+  const stepHosting = (nodeKey: string): Hosting | null => hostingByContainer[String(nodeKey || "").split(":")[0]] || null;
+
   useEffect(() => {
     let cancelled = false;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -247,6 +262,7 @@ export default function DeploymentDetailPage({
                 <div className="run-step__title">
                   <h3>{stepName(task.node_key)}</h3>
                   <span className="ae-mono">{task.node_key}</span>
+                  <StepSite hosting={stepHosting(task.node_key)} />
                 </div>
                 <span className={"ae-badge " + statusTone(task.status)}>{capitalise(task.status)}</span>
               </div>
@@ -321,6 +337,13 @@ function formatWhen(value?: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("en-IE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date);
+}
+
+function StepSite({ hosting }: { hosting: Hosting | null }) {
+  if (!hosting) return null;
+  const parts = [`Runs at ${hostingPlace(hosting)}`, `operated by ${hosting.operator}`];
+  if (hosting.data_rule) parts.push(DATA_RULE_LABELS[hosting.data_rule].toLowerCase());
+  return <span className="run-step__site"><Server size={12} aria-hidden="true" />{parts.join(" · ")}</span>;
 }
 
 function stepName(nodeKey: string) {
