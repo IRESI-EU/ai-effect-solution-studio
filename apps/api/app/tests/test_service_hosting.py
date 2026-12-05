@@ -45,10 +45,16 @@ class TestRules:
         ({"runs_at": "hub", "colour": "red"}, "unknown"),
         ({"runs_at": "hub", "notes": "x" * 501}, "notes"),
         ({"runs_at": "hub", "portable": True, "data_rule": "stays_on_site"}, "cannot be marked portable"),
+        ({"runs_at": "hub", "via_gateway": True}, "not reached through the gateway"),
+        ({"runs_at": "node", "site": "x", "via_gateway": "yes"}, "via_gateway"),
     ])
     def test_invalid_declarations_are_refused(self, bad, message):
         with pytest.raises(HostingError, match=message):
             normalize_hosting(bad)
+
+    def test_gateway_flag_is_kept_for_remote_services(self):
+        assert normalize_hosting({"runs_at": "node", "site": "Danish Node", "via_gateway": True})["via_gateway"] is True
+        assert "via_gateway" not in normalize_hosting({"runs_at": "node", "site": "Danish Node", "via_gateway": False})
 
     def test_stored_declaration_overrides_defaults(self):
         service = _service("y", contract={"hosting": {"runs_at": "node", "site": "German Node lab", "operator": "Lab team",
