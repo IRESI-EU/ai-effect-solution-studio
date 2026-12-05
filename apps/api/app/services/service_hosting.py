@@ -9,7 +9,8 @@ Stored in ``service.interface_contract["hosting"]``:
       "contact": "ops@example.org",            # optional
       "portable": true,                        # may be downloaded and run elsewhere
       "data_rule": "may_leave" | "stays_on_site" | "no_data",
-      "notes": "Needs the SysLAB hardware"     # optional
+      "notes": "Needs the SysLAB hardware",    # optional
+      "via_gateway": true                      # reached through the hub gateway
     }
 
 A service without a declaration runs on the AI-EFFECT server (the hub) and is
@@ -33,7 +34,7 @@ class HostingError(ValueError):
 def normalize_hosting(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise HostingError("hosting must be an object")
-    unknown = set(raw) - {"runs_at", "portable", "data_rule", *TEXT_LIMITS}
+    unknown = set(raw) - {"runs_at", "portable", "data_rule", "via_gateway", *TEXT_LIMITS}
     if unknown:
         raise HostingError(f"unknown hosting fields: {', '.join(sorted(unknown))}")
     runs_at = raw.get("runs_at", "hub")
@@ -61,6 +62,13 @@ def normalize_hosting(raw: Any) -> dict[str, Any]:
         if raw["data_rule"] not in DATA_RULES:
             raise HostingError(f"data_rule must be one of: {', '.join(DATA_RULES)}")
         out["data_rule"] = raw["data_rule"]
+    if "via_gateway" in raw and raw["via_gateway"] is not None:
+        if not isinstance(raw["via_gateway"], bool):
+            raise HostingError("via_gateway must be true or false")
+        if raw["via_gateway"] and runs_at == "hub":
+            raise HostingError("a service on the AI-EFFECT server is not reached through the gateway")
+        if raw["via_gateway"]:
+            out["via_gateway"] = True
     if out.get("data_rule") == "stays_on_site" and out.get("portable"):
         raise HostingError("a service whose data must stay on site cannot be marked portable")
     return out

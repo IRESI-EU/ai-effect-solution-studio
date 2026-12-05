@@ -11,6 +11,7 @@ export type HostingDeclaration = {
   portable?: boolean;
   data_rule?: DataRule;
   notes?: string;
+  via_gateway?: boolean;
 };
 
 export type Hosting = {
@@ -22,6 +23,7 @@ export type Hosting = {
   portable: boolean | null;
   data_rule: DataRule | null;
   notes?: string;
+  via_gateway?: boolean;
 };
 
 export const RUNS_AT_LABELS: Record<RunsAt, string> = {
@@ -54,6 +56,7 @@ export function hostingOf(service: ServiceLike): Hosting {
         portable: typeof raw.portable === "boolean" ? raw.portable : null,
         data_rule: raw.data_rule && raw.data_rule in DATA_RULE_LABELS ? raw.data_rule : null,
         notes: raw.notes,
+        via_gateway: raw.via_gateway === true,
       };
     }
   }

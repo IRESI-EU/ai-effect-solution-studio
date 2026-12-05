@@ -1,0 +1,11 @@
+{
+  "mode": "hub",
+  "routes": {
+    "dk-syslab-gateway": {
+      "target": "https://ai-effect.node.example.org/syslab",
+      "key_env": "DK_SYSLAB_KEY",
+      "health_path": "/health",
+      "timeout": 60
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "mode": "node",
+  "upstream": "http://syslab-service:8080",
+  "key_env": "AI_EFFECT_GATEWAY_KEY",
+  "health_path": "/health",
+  "timeout": 120
+}

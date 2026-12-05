@@ -23,9 +23,10 @@ type Form = {
   portable: "" | "yes" | "no";
   data_rule: "" | DataRule;
   notes: string;
+  via_gateway: boolean;
 };
 
-export const emptyHostingForm: Form = { runs_at: "hub", site: "", operator: "", contact: "", portable: "", data_rule: "", notes: "" };
+export const emptyHostingForm: Form = { runs_at: "hub", site: "", operator: "", contact: "", portable: "", data_rule: "", notes: "", via_gateway: false };
 
 /** Form values from a declaration found in a manifest or package (unknown values are dropped). */
 export function hostingFormFromManifest(raw: unknown): Form {
@@ -37,12 +38,13 @@ export function hostingFormFromManifest(raw: unknown): Form {
     site: text("site"), operator: text("operator"), contact: text("contact"), notes: text("notes"),
     portable: r.portable === true ? "yes" : r.portable === false ? "no" : "",
     data_rule: r.data_rule === "may_leave" || r.data_rule === "stays_on_site" || r.data_rule === "no_data" ? r.data_rule : "",
+    via_gateway: r.via_gateway === true,
   };
 }
 
 /** True when nothing beyond the default (AI-EFFECT server, nothing stated) was filled in. */
 export function hostingFormIsEmpty(form: Form) {
-  return form.runs_at === "hub" && !form.site.trim() && !form.operator.trim() && !form.contact.trim() && !form.portable && !form.data_rule && !form.notes.trim();
+  return form.runs_at === "hub" && !form.site.trim() && !form.operator.trim() && !form.contact.trim() && !form.portable && !form.data_rule && !form.notes.trim() && !form.via_gateway;
 }
 
 function toForm(hosting: Hosting): Form {
@@ -54,6 +56,7 @@ function toForm(hosting: Hosting): Form {
     portable: hosting.portable === null ? "" : hosting.portable ? "yes" : "no",
     data_rule: hosting.data_rule || "",
     notes: hosting.notes || "",
+    via_gateway: Boolean(hosting.via_gateway),
   };
 }
 
@@ -68,6 +71,7 @@ export function toDeclaration(form: Form): HostingDeclaration {
   if (form.portable) out.portable = form.portable === "yes";
   if (form.data_rule) out.data_rule = form.data_rule;
   if (form.notes.trim()) out.notes = form.notes.trim();
+  if (form.via_gateway && form.runs_at !== "hub") out.via_gateway = true;
   return out;
 }
 
@@ -136,6 +140,7 @@ export function ServiceHostingEditor({ serviceId, ownerNode, initial }: { servic
         <>
           <dl className="kv hosting-kv">
             <dt>Runs at</dt><dd>{hostingPlace(hosting)}{hosting.runs_at !== "hub" && <span className="muted"> ({RUNS_AT_LABELS[hosting.runs_at].toLowerCase()})</span>}</dd>
+            {hosting.via_gateway && (<><dt>Reached</dt><dd>Through the AI-EFFECT hub gateway, over an encrypted connection with a key the node can revoke</dd></>)}
             <dt>Operated by</dt><dd>{hosting.operator}{hosting.contact && <span className="muted"> · {hosting.contact}</span>}</dd>
             <dt>Portable</dt><dd>{portableLabel(hosting.portable)}</dd>
             <dt>Data</dt><dd>{hosting.data_rule ? DATA_RULE_LABELS[hosting.data_rule] : "Not stated"}</dd>
@@ -162,6 +167,12 @@ export function ServiceHostingEditor({ serviceId, ownerNode, initial }: { servic
             <label className="ae-field">
               <span className="ae-field__label">Site</span>
               <input className="ae-input" value={form.site} maxLength={120} onChange={(e) => set({ site: e.target.value })} placeholder="Danish Node, DTU Risø" />
+            </label>
+          )}
+          {form.runs_at !== "hub" && (
+            <label className="ae-field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <input type="checkbox" checked={form.via_gateway} onChange={(e) => set({ via_gateway: e.target.checked })} />
+              <span className="ae-field__label">Reached through the hub gateway</span>
             </label>
           )}
           <label className="ae-field">
