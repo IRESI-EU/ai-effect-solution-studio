@@ -106,4 +106,10 @@ Each tag is the first 12 characters of the source commit. The run summary lists 
 
 ## Trial
 
-On 6 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). The orchestrator and the three German services were built from the public repository. All three steps completed and their outputs were saved in `results/`. The VILLASnode helper image was loaded beforehand, because no public image of the version the platform uses exists yet.
+On 6 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). Everything was built from public source:
+
+- the orchestrator from AI-EFFECT/ai-effect-wp3;
+- the German services from the commit with the German fixes (AI-EFFECT/ai-effect-wp3#8);
+- VILLASnode from VILLASframework/node.
+
+The first run took 7 minutes on an 8-core machine. All three steps completed, and all five chronics files had rows. Change the German services' `ref` to the merge commit once #8 is merged.
