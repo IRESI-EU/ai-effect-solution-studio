@@ -81,12 +81,26 @@ The declaration is JSON:
 
 The service's container name in the bundle comes from its internal host in the catalogue (for example `data-provider`). Its health check uses the catalogue's port and health path.
 
+## Published images
+
+Pulling ready-made images is much faster than building on every computer, and pins exactly what runs. The **Bundle images** workflow (`.github/workflows/bundle-images.yml`) builds these from public source at fixed commits and publishes them to `ghcr.io/iresi-eu`:
+
+| Image | Built from |
+|---|---|
+| `aie-orchestrator` | AI-EFFECT/ai-effect-wp3 `orchestrator/` |
+| `aie-germany-data-provider` | AI-EFFECT/ai-effect-wp3 German node, with `germany-node/data` copied to `/data` |
+| `aie-germany-villas-chronics` | AI-EFFECT/ai-effect-wp3 German node |
+| `aie-germany-output-formatter` | AI-EFFECT/ai-effect-wp3 German node |
+| `aie-villas-node` | VILLASframework/node `packaging/docker/Dockerfile.debian` (target `app`) |
+
+Each tag is the first 12 characters of the source commit. The run summary lists each image with its digest; use `name:tag@sha256:…` in declarations so a bundle always gets the same image. To publish a new version, change the commit at the top of the workflow and run it from the Actions tab. The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
+
 ## What a bundle does not do
 
 - Services that are not portable, including node-hosted services reached through the hub gateway, cannot be bundled.
 - A bundle runs one workflow per command. It has no Builder and no run history; results stay in `results/`.
 - Images are built or pulled on the computer that runs the bundle. Build sources must be public.
-- The orchestrator is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at the commit in the platform settings (`BUNDLE_ORCHESTRATOR_REF`), or pulled from `BUNDLE_ORCHESTRATOR_IMAGE` when set.
+- The orchestrator is pulled from `BUNDLE_ORCHESTRATOR_IMAGE` (by default the published `aie-orchestrator` image). When that setting is empty, it is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at `BUNDLE_ORCHESTRATOR_REF`.
 
 ## Trial
 
