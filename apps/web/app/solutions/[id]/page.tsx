@@ -12,6 +12,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { countServiceConnections, countServiceNodes } from "../../../lib/solution-design";
+import { SolutionBundle } from "../../../components/run-elsewhere";
 
 type Deployment = {
   id: string;
@@ -429,6 +430,8 @@ export default function SolutionDetailsPage({
               </div>
             </div>
           </section>
+
+          <SolutionBundle solutionId={solution.id} />
 
           <section
             className="card"

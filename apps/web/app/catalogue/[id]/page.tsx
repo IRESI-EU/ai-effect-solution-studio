@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { ServiceSettingsEditor } from "../../../components/service-settings-editor";
 import { settingsDefinitionOf } from "../../../lib/service-settings";
 import { ServiceHostingEditor } from "../../../components/service-hosting-editor";
+import { ServiceRunElsewhere } from "../../../components/run-elsewhere";
 import { hostingOf } from "../../../lib/service-hosting";
 import { serviceText } from "../../../lib/service-presentation";
 
@@ -243,6 +244,8 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
           </section>
 
           <ServiceHostingEditor serviceId={service.id} ownerNode={service.owner_node || null} initial={hostingOf(service)} />
+
+          <ServiceRunElsewhere serviceId={service.id} ownerNode={service.owner_node || null} portable={hostingOf(service).portable} />
 
           <ServiceSettingsEditor serviceId={service.id} ownerNode={service.owner_node || null} initial={settingsDefinitionOf(service)} />
 

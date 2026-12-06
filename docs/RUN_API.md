@@ -29,6 +29,7 @@ A token acts as you, but only for the requests below. Everything else (changing 
 | `POST /runs/{workflow_id}/run-again` | Repeat a run (`{}`), or with a new input (`{"replace_input": true, "run_input": {...}}`). |
 | `GET /runs?solution_id=&limit=` | Your recent runs. |
 | `GET /runs/compare?a=&b=` | Compare two runs. |
+| `GET /solutions/{id}/bundle/check` · `GET /solutions/{id}/bundle` | Whether the solution can be downloaded as a bundle, and the bundle itself (see [BUNDLES.md](BUNDLES.md)). |
 
 You can only run and read your own solutions and runs.
 

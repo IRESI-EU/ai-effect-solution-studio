@@ -49,6 +49,6 @@ A service whose data must stay on site cannot be marked portable: moving it woul
 ## Today and next
 
 - **Today (January 2027 release):** declarations are information for designers and administrators. Services still execute where their container runs; the platform does not yet route calls based on this field.
-- **Next:** node-hosted services will be reachable through the hub gateway (plan workstream W4), and portable services can be downloaded as a bundle (W5). Both will use these declarations, so keep them accurate now.
+- **Gateway and bundles:** node-hosted services can be reached through the hub gateway ([NODE_GATEWAY.md](NODE_GATEWAY.md)), and solutions whose services are all portable can be downloaded as a bundle ([BUNDLES.md](BUNDLES.md)). Both use these declarations, so keep them accurate.
 
 Questions: contact the AI-EFFECT platform team.

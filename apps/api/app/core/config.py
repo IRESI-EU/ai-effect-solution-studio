@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     access_tokens_enabled: bool = True
     access_tokens_max_per_user: int = 10
     access_tokens_max_days: int = 365
+    # Bundles (docs/BUNDLES.md): the orchestrator a downloaded bundle runs. A pullable
+    # image wins; otherwise it is built from this public source at this commit.
+    bundle_orchestrator_image: str = ""
+    bundle_orchestrator_git: str = "https://github.com/AI-EFFECT/ai-effect-wp3.git"
+    bundle_orchestrator_ref: str = "b12cf2fce9b21f0d97d039514fc9d5a4a92681c3"
+    bundle_orchestrator_context: str = "orchestrator"
     session_hours: int = 12
     # Set on a copy of the platform (e.g. staging) whose accounts are synced from the
     # main platform: the main platform's address. Sign-up and password changes are

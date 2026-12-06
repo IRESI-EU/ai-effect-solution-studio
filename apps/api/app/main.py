@@ -27,6 +27,7 @@ from app.routers.admin_users import router as admin_users_router
 from app.routers.operation_contracts import router as operation_contracts_router
 from app.routers.service_settings import router as service_settings_router
 from app.routers.runs import router as runs_router
+from app.routers.bundles import router as bundles_router
 from app.routers.access_tokens import router as access_tokens_router
 from app.design_ai.router import router as design_ai_router
 from app.design_ai.usage import DesignAIUsage  # noqa: F401  (table creation)
@@ -100,6 +101,7 @@ app = FastAPI(title="AI-EFFECT Solution Studio API", version="0.1.0")
 app.include_router(operation_contracts_router)
 app.include_router(service_settings_router)
 app.include_router(runs_router)
+app.include_router(bundles_router)
 app.include_router(access_tokens_router)
 app.include_router(design_ai_router)
 app.include_router(auth_router)

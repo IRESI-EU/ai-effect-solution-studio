@@ -7,6 +7,7 @@ from app.db import get_db
 from app.dependencies.auth import can_manage_service, require_service_publisher
 from app.models.service import Service
 from app.models.user import User
+from app.services.bundle_spec import BUNDLE_KEY, BundleSpecError, get_bundle_spec, normalize_bundle_spec
 from app.services.service_hosting import HOSTING_KEY, HostingError, get_hosting, normalize_hosting
 from app.services.service_settings import (
     SETTINGS_KEY,
@@ -90,3 +91,35 @@ def write_service_hosting(
     db.refresh(service)
     return {"service_id": service.id, "hosting": get_hosting(service)}
 
+
+
+@router.get("/services/{service_id}/bundle")
+def read_service_bundle(service_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """How to run the service elsewhere (image or source, volumes, helpers), or null."""
+    service = _get_service(service_id, db)
+    return {"service_id": service.id, "bundle": get_bundle_spec(service)}
+
+
+@router.put("/services/{service_id}/bundle")
+def write_service_bundle(
+    service_id: str,
+    bundle: dict[str, Any] | None = Body(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_service_publisher),
+) -> dict[str, Any]:
+    """Declare (or, with an empty body, clear) how to run the service elsewhere."""
+    service = _get_service(service_id, db)
+    if not can_manage_service(user, service.owner_node):
+        raise HTTPException(status_code=403, detail="You can only manage bundles for your node's services")
+    contract = dict(service.interface_contract or {})
+    if bundle:
+        try:
+            contract[BUNDLE_KEY] = normalize_bundle_spec(bundle)
+        except BundleSpecError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        contract.pop(BUNDLE_KEY, None)
+    service.interface_contract = contract
+    db.commit()
+    db.refresh(service)
+    return {"service_id": service.id, "bundle": get_bundle_spec(service)}
