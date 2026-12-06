@@ -31,6 +31,8 @@ TOKEN_ROUTES = {
     ("GET", "/runs/{workflow_id}/results"),
     ("GET", "/runs/{workflow_id}/results.zip"),
     ("POST", "/runs/{workflow_id}/run-again"),
+    ("GET", "/solutions/{solution_id}/bundle/check"),
+    ("GET", "/solutions/{solution_id}/bundle"),
 }
 
 
