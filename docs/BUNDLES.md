@@ -81,13 +81,35 @@ The declaration is JSON:
 
 The service's container name in the bundle comes from its internal host in the catalogue (for example `data-provider`). Its health check uses the catalogue's port and health path.
 
+## Published images
+
+Pulling ready-made images is much faster than building on every computer, and pins exactly what runs. The **Bundle images** workflow (`.github/workflows/bundle-images.yml`) builds these from public source at fixed commits and publishes them to `ghcr.io/iresi-eu`:
+
+| Image | Built from |
+|---|---|
+| `aie-orchestrator` | AI-EFFECT/ai-effect-wp3 `orchestrator/` |
+| `aie-germany-data-provider` | AI-EFFECT/ai-effect-wp3 German node, with `germany-node/data` copied to `/data` |
+| `aie-germany-villas-chronics` | AI-EFFECT/ai-effect-wp3 German node |
+| `aie-germany-output-formatter` | AI-EFFECT/ai-effect-wp3 German node |
+| `aie-villas-node` | VILLASframework/node `packaging/docker/Dockerfile.debian` (target `app`) |
+
+Each tag is the first 12 characters of the source commit. The run summary lists each image with its digest; use `name:tag@sha256:…` in declarations so a bundle always gets the same image. To publish a new version, change the commit at the top of the workflow and run it from the Actions tab.
+
+**The packages must be public before bundles can use them.** The IRESI-EU organisation currently allows only private packages (an owner can allow public ones under Settings → Member privileges → Package creation). Until then, declarations build from public source and `BUNDLE_ORCHESTRATOR_IMAGE` stays empty. Once the packages are public, point the declarations at the images (by digest) and set `BUNDLE_ORCHESTRATOR_IMAGE` to the `aie-orchestrator` image. The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
+
 ## What a bundle does not do
 
 - Services that are not portable, including node-hosted services reached through the hub gateway, cannot be bundled.
 - A bundle runs one workflow per command. It has no Builder and no run history; results stay in `results/`.
 - Images are built or pulled on the computer that runs the bundle. Build sources must be public.
-- The orchestrator is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at the commit in the platform settings (`BUNDLE_ORCHESTRATOR_REF`), or pulled from `BUNDLE_ORCHESTRATOR_IMAGE` when set.
+- The orchestrator is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at `BUNDLE_ORCHESTRATOR_REF`, or pulled from `BUNDLE_ORCHESTRATOR_IMAGE` when that is set.
 
 ## Trial
 
-On 6 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). The orchestrator and the three German services were built from the public repository. All three steps completed and their outputs were saved in `results/`. The VILLASnode helper image was loaded beforehand, because no public image of the version the platform uses exists yet.
+On 6 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). Everything was built from public source:
+
+- the orchestrator from AI-EFFECT/ai-effect-wp3;
+- the German services from the commit with the German fixes (AI-EFFECT/ai-effect-wp3#8);
+- VILLASnode from VILLASframework/node.
+
+The first run took 7 minutes on an 8-core machine. All three steps completed, and all five chronics files had rows. Change the German services' `ref` to the merge commit once #8 is merged.
