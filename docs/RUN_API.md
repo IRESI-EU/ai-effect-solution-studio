@@ -30,6 +30,8 @@ A token acts as you, but only for the requests below. Everything else (changing 
 | `GET /runs?solution_id=&limit=` | Your recent runs. |
 | `GET /runs/compare?a=&b=` | Compare two runs. |
 | `GET /solutions/{id}/bundle/check` · `GET /solutions/{id}/bundle` | Whether the solution can be downloaded as a bundle, and the bundle itself (see [BUNDLES.md](BUNDLES.md)). |
+| `GET /solutions/{id}/bundle/kubernetes` · `GET /solutions/{id}/bundle/cloud-init` | The solution as Kubernetes manifests, or as a cloud-init file for a cloud VM (see [DEPLOYMENT_OPTIONS.md](DEPLOYMENT_OPTIONS.md)). |
+| `GET /showcases` | The solutions shared with everyone, and the ways each one can run. |
 
 You can only run and read your own solutions and runs.
 

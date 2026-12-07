@@ -92,20 +92,27 @@ Pulling ready-made images is much faster than building on every computer, and pi
 | `aie-germany-villas-chronics` | AI-EFFECT/ai-effect-wp3 German node |
 | `aie-germany-output-formatter` | AI-EFFECT/ai-effect-wp3 German node |
 | `aie-villas-node` | VILLASframework/node `packaging/docker/Dockerfile.debian` (target `app`) |
+| `aie-denmark-config-assistant`, `aie-denmark-topology-generator`, `aie-denmark-draw-topology` | AI-EFFECT/ai-effect-wp3 Danish node |
+| `aie-dutch-grid-synth`, `aie-dutch-benchmarking` | The Dutch node's fork paulban/ai-effect-wp3 at the commit deployed on the AI-EFFECT server, with its git dependencies pinned and the exact Python package versions of the server's containers ([`.github/bundle-images/`](../.github/bundle-images)) |
 
-Each tag is the first 12 characters of the source commit. The run summary lists each image with its digest; use `name:tag@sha256:…` in declarations so a bundle always gets the same image. To publish a new version, change the commit at the top of the workflow and run it from the Actions tab.
+Each tag is the first 12 characters of the source commit. `aie-germany-villas-chronics:…-heap` also sets `hugepages = 0` in its VILLASnode configuration template, so VILLASnode uses ordinary memory: Kubernetes pods get no huge pages unless they request them. `only` in the workflow's run form builds just the images whose names contain it. The run summary lists each image with its digest; use `name:tag@sha256:…` in declarations so a bundle always gets the same image. To publish a new version, change the commit at the top of the workflow and run it from the Actions tab.
 
-The packages are public, so anyone can pull them without signing in. The current images are:
+The packages are public, so anyone can pull them without signing in. The images that the staging showcases use ([DEPLOYMENT_OPTIONS.md](DEPLOYMENT_OPTIONS.md)) are:
 
 ```
 ghcr.io/iresi-eu/aie-orchestrator:b12cf2fce9b2@sha256:52f2fabd0290a053f4474b0aa188a7bea18ee199141a6eff5bea900cb34ab6f3
 ghcr.io/iresi-eu/aie-germany-data-provider:ff66cd3741ab@sha256:b93af3674eee0d690512748f40a483aa05175db311bd1d25c34cbc21ad9b69ad
-ghcr.io/iresi-eu/aie-germany-villas-chronics:ff66cd3741ab@sha256:2b2c1e5b905cfdb433e52364d70a740133ac7ad7bcef924891c21893c70ebfaa
+ghcr.io/iresi-eu/aie-germany-villas-chronics:ff66cd3741ab-heap@sha256:b661b09cbb0cd7c88d3e96d2d453a633759c2ce1ac8adf1d015ee26a92e0d7f8
 ghcr.io/iresi-eu/aie-germany-output-formatter:ff66cd3741ab@sha256:c2488645869db6f79c8efc57ce25ef811f0536c7ff96e525a5fb8b00642389aa
 ghcr.io/iresi-eu/aie-villas-node:f2fbc82b5f74@sha256:e16954fd1099dae9c98f6c588241faa9f5970ee8c5f5b4a3697d61b16919a750
+ghcr.io/iresi-eu/aie-denmark-config-assistant:b12cf2fce9b2@sha256:fe0deb7dedf3432e0388c82b9f2a0052a177c2742d9117d124aa0681085815f8
+ghcr.io/iresi-eu/aie-denmark-topology-generator:b12cf2fce9b2@sha256:ebcede01f73b9b9d77cb3a6321a01de3853adc92f79b7b90e5489b7ac6942d37
+ghcr.io/iresi-eu/aie-denmark-draw-topology:b12cf2fce9b2@sha256:3c56e484cd315d90af9a83204f98a584698521948aa9ac9f2e2a4d2ef8a8e70a
+ghcr.io/iresi-eu/aie-dutch-grid-synth:ba598b2459f9@sha256:dbf552784e7074c78c18c73b804f1611fcd8171d2c482e9c86ad12ca84d757aa
+ghcr.io/iresi-eu/aie-dutch-benchmarking:ba598b2459f9@sha256:8f7680399e9019383fb1c819acf002713ab0bffb8fc98982ad5013261bef1311
 ```
 
-A new package is created private. After its first publish, an organisation owner makes it public under the package's settings (Danger Zone, Change visibility). The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
+New packages have been public from their first publish since the organisation allowed public packages. If one is private, an organisation owner can change it under the package's settings (Danger Zone, Change visibility). The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
 
 ## What a bundle does not do
 
