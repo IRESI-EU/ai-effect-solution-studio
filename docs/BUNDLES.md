@@ -116,10 +116,8 @@ A new package is created private. After its first publish, an organisation owner
 
 ## Trial
 
-On 6 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). Everything was built from public source:
+On 7 December 2026 the German chronics solution was downloaded from staging and run with `run.sh` on a clean Docker engine (Docker in Docker, with no images or networks). Every image was pulled from `ghcr.io/iresi-eu` without signing in, by the digests listed above. The run took 3 minutes, including the downloads. All three steps completed, and all five chronics files had 10 rows.
 
-- the orchestrator from AI-EFFECT/ai-effect-wp3;
-- the German services from the commit with the German fixes (AI-EFFECT/ai-effect-wp3#8);
-- VILLASnode from VILLASframework/node.
+An earlier trial, on 6 December, built everything from public source instead and took 7 minutes.
 
-The first run took 7 minutes on an 8-core machine. All three steps completed, and all five chronics files had rows. Change the German services' `ref` to the merge commit once #8 is merged.
+The German images are built from the commit with the German fixes (AI-EFFECT/ai-effect-wp3#8). Once #8 is merged, publish them again from the merge commit and update the declarations.
