@@ -22,6 +22,8 @@ env:
   WP3_GERMANY_REF: ff66cd3741abe0f74c96c3bb4121555772a74a94
   VILLAS_REF: f2fbc82b5f7457c6c276260fd977e7a991d02f5e
   WP3_DENMARK_REF: b12cf2fce9b21f0d97d039514fc9d5a4a92681c3
+  # The Dutch node's fork, as deployed on the AI-EFFECT server, with its git dependencies pinned.
+  WP3_DUTCH_REF: ba598b2459f9986dac4e37dcc5d7d3298f25dc3a
 
 jobs:
   build:
@@ -74,6 +76,24 @@ jobs:
             ref_var: WP3_DENMARK_REF
             context: use-cases/denmark-node
             file: use-cases/denmark-node/services/draw_topology/Dockerfile
+          - name: aie-dutch-grid-synth
+            repo: paulban/ai-effect-wp3
+            ref_var: WP3_DUTCH_REF
+            context: use-cases/dutch_node
+            file: use-cases/dutch_node/data_synthesizer/Dockerfile
+            pin_file: use-cases/dutch_node/data_synthesizer/requirements.txt
+            pins: >-
+              s#grid-synthesizer.git$#grid-synthesizer.git@b36740438a95db60d30f3681daa72a26e1d2dd73#
+          - name: aie-dutch-benchmarking
+            repo: paulban/ai-effect-wp3
+            ref_var: WP3_DUTCH_REF
+            context: use-cases/dutch_node
+            file: use-cases/dutch_node/benchmarking/Dockerfile
+            pin_file: use-cases/dutch_node/benchmarking/requirements.txt
+            pins: >-
+              s#grid2evaluate.git$#grid2evaluate.git@5b696493d3391052d471f1e6ea6ab25775985e6a#;
+              s#grid2benchmark.git@main$#grid2benchmark.git@b90860bfd06c68378592573ca89e77e9a05693b4#;
+              s#grid2op.git@env_recorder$#grid2op.git@b8376c4e1c13980b50505a21ff0b4a5c22927bfa#
     steps:
       - name: Selected
         id: pick
@@ -101,6 +121,15 @@ jobs:
           path: src
           submodules: recursive
           persist-credentials: false
+
+      - name: Pin the git dependencies
+        if: steps.pick.outputs.go == 'true' && matrix.pins
+        run: |
+          f="src/${{ matrix.pin_file }}"
+          [ -n "$(tail -c1 "$f")" ] && echo >> "$f"
+          sed -i -E "${{ matrix.pins }}" "$f"
+          cat "$f"
+          if grep -E '@ git\+|^git\+' "$f" | grep -vE '@[0-9a-f]{40}$'; then echo "Unpinned git dependency" >&2; exit 1; fi
 
       - name: Bake the service's data into the image
         if: steps.pick.outputs.go == 'true' && matrix.data
