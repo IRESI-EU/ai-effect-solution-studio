@@ -95,14 +95,24 @@ Pulling ready-made images is much faster than building on every computer, and pi
 
 Each tag is the first 12 characters of the source commit. The run summary lists each image with its digest; use `name:tag@sha256:…` in declarations so a bundle always gets the same image. To publish a new version, change the commit at the top of the workflow and run it from the Actions tab.
 
-**The packages must be public before bundles can use them.** The IRESI-EU organisation currently allows only private packages (an owner can allow public ones under Settings → Member privileges → Package creation). Until then, declarations build from public source and `BUNDLE_ORCHESTRATOR_IMAGE` stays empty. Once the packages are public, point the declarations at the images (by digest) and set `BUNDLE_ORCHESTRATOR_IMAGE` to the `aie-orchestrator` image. The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
+The packages are public, so anyone can pull them without signing in. The current images are:
+
+```
+ghcr.io/iresi-eu/aie-orchestrator:b12cf2fce9b2@sha256:52f2fabd0290a053f4474b0aa188a7bea18ee199141a6eff5bea900cb34ab6f3
+ghcr.io/iresi-eu/aie-germany-data-provider:ff66cd3741ab@sha256:b93af3674eee0d690512748f40a483aa05175db311bd1d25c34cbc21ad9b69ad
+ghcr.io/iresi-eu/aie-germany-villas-chronics:ff66cd3741ab@sha256:2b2c1e5b905cfdb433e52364d70a740133ac7ad7bcef924891c21893c70ebfaa
+ghcr.io/iresi-eu/aie-germany-output-formatter:ff66cd3741ab@sha256:c2488645869db6f79c8efc57ce25ef811f0536c7ff96e525a5fb8b00642389aa
+ghcr.io/iresi-eu/aie-villas-node:f2fbc82b5f74@sha256:e16954fd1099dae9c98f6c588241faa9f5970ee8c5f5b4a3697d61b16919a750
+```
+
+A new package is created private. After its first publish, an organisation owner makes it public under the package's settings (Danger Zone, Change visibility). The images are built for `linux/amd64`. Apple silicon Macs run them through Docker Desktop's emulation, which is slower.
 
 ## What a bundle does not do
 
 - Services that are not portable, including node-hosted services reached through the hub gateway, cannot be bundled.
 - A bundle runs one workflow per command. It has no Builder and no run history; results stay in `results/`.
 - Images are built or pulled on the computer that runs the bundle. Build sources must be public.
-- The orchestrator is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at `BUNDLE_ORCHESTRATOR_REF`, or pulled from `BUNDLE_ORCHESTRATOR_IMAGE` when that is set.
+- The orchestrator is pulled from `BUNDLE_ORCHESTRATOR_IMAGE` (by default the published `aie-orchestrator` image). When that setting is empty, it is built from `https://github.com/AI-EFFECT/ai-effect-wp3` at `BUNDLE_ORCHESTRATOR_REF`.
 
 ## Trial
 

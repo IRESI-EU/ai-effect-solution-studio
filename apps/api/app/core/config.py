@@ -10,9 +10,12 @@ class Settings(BaseSettings):
     access_tokens_enabled: bool = True
     access_tokens_max_per_user: int = 10
     access_tokens_max_days: int = 365
-    # Bundles (docs/BUNDLES.md): the orchestrator a downloaded bundle runs. A pullable image
-    # (e.g. the published aie-orchestrator, once public) wins; otherwise it is built from source.
-    bundle_orchestrator_image: str = ""
+    # Bundles (docs/BUNDLES.md): the orchestrator a downloaded bundle runs. The published image
+    # (.github/workflows/bundle-images.yml) wins; set it empty to build from the source below.
+    bundle_orchestrator_image: str = (
+        "ghcr.io/iresi-eu/aie-orchestrator:b12cf2fce9b2"
+        "@sha256:52f2fabd0290a053f4474b0aa188a7bea18ee199141a6eff5bea900cb34ab6f3"
+    )
     bundle_orchestrator_git: str = "https://github.com/AI-EFFECT/ai-effect-wp3.git"
     bundle_orchestrator_ref: str = "b12cf2fce9b21f0d97d039514fc9d5a4a92681c3"
     bundle_orchestrator_context: str = "orchestrator"
