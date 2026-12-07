@@ -55,14 +55,16 @@ AWS limits user data to 16 KB, and the file says so when it is larger. The stagi
 
 ## Trial on staging
 
-On 7 December 2026 each staging showcase was run in every place:
+On 7 December 2026 each staging showcase was run every way, using bundles downloaded from staging. That run used the code merged in PR #45.
 
 | Showcase | On AI-EFFECT | Docker bundle | Kubernetes | Cloud VM |
 |---|---|---|---|---|
-| German chronics | completed | completed, 2 min 48 s | completed, 2 min 2 s | not run |
-| Danish topologies | completed | completed, 42 s | completed, 41 s | completed, 4 min 35 s |
-| Dutch synthetic grid data | completed | completed, 8 min 1 s | completed, 6 min 20 s | not run |
-| File-based energy pipeline | completed | completed, 41 s | completed, 48 s | completed, 1 min 30 s |
+| German chronics | completed | completed, 2 min 23 s | completed, 2 min 7 s | completed, 3 min 6 s |
+| Danish topologies | completed | completed, 43 s | completed, 58 s | completed, 2 min 3 s |
+| Dutch synthetic grid data | completed | completed, 5 min 35 s | completed, 6 min 19 s | completed, time not recorded* |
+| File-based energy pipeline | completed | completed, 39 s | completed, 58 s | completed, 5 min 2 s |
+
+\* The machine running the trial went into standby during this run, so its time doesn't reflect the bundle.
 
 How each was run:
 
