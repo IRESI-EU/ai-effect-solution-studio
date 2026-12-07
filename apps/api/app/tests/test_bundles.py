@@ -152,6 +152,7 @@ def test_the_bundle_runs_the_solution_with_its_settings(client, german):
     assert '"data-provider-seed-1:/data"' in compose
     assert "service_completed_successfully" in compose
     assert "orchestrator:" in compose and "runner:" in compose and '"run"' in compose
+    assert '"ghcr.io/iresi-eu/aie-orchestrator:b12cf2fce9b2@sha256:' in compose
     assert "KEY" not in compose and "PASSWORD" not in compose
 
     workflow = json.loads(archive.read(base + "workflow.json"))
