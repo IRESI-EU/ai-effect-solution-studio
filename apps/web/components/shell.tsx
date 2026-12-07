@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Boxes, CloudCog, Database, LayoutDashboard, LogIn, LogOut, Menu, Network, PackagePlus, ShieldCheck, UserPlus, X,
+  Boxes, CloudCog, Database, LayoutDashboard, LogIn, LogOut, Menu, Network, PackagePlus, Rocket, ShieldCheck, UserPlus, X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { nodeLabels, roleLabels, useAuth, type UserRole } from "./auth-context";
@@ -20,6 +20,7 @@ const navGroups: { label: string; items: { label: string; href: string; icon: ty
       { label: "Builder", href: "/builder", icon: Network, roles: signedIn },
       { label: "Solutions", href: "/solutions", icon: Database, roles: signedIn },
       { label: "Runs", href: "/deployments", icon: CloudCog, roles: signedIn },
+      { label: "Showcases", href: "/showcases", icon: Rocket, roles: signedIn },
     ],
   },
   { label: "Node team", items: [{ label: "Publish a service", href: "/publish", icon: PackagePlus, roles: ["node_manager", "platform_admin"] }] },

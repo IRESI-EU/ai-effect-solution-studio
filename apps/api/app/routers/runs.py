@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.dependencies.auth import can_manage_owned_record, get_current_user
+from app.services.showcases import can_use_solution
 from app.models.deployment import Deployment
 from app.models.run_record import RunRecord
 from app.models.user import User
@@ -112,8 +113,8 @@ def start_run(
     solution = db.query(Solution).filter(Solution.id == solution_id).first()
     if solution is None:
         raise HTTPException(status_code=404, detail="Solution not found")
-    if not can_manage_owned_record(user, solution.created_by_user_id):
-        raise HTTPException(status_code=403, detail="You can only run your own solutions")
+    if not can_use_solution(db, user, solution):
+        raise HTTPException(status_code=403, detail="You can only run your own solutions or showcases")
     _check_input_size(payload.run_input)
     workflow = solution_workflow(solution, payload.settings, payload.name)
     if payload.run_input is not None:

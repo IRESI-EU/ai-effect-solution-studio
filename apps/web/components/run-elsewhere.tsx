@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, PackageOpen, TriangleAlert } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth-context";
 
@@ -117,65 +117,6 @@ export function ServiceRunElsewhere({ serviceId, ownerNode, portable }: { servic
             <button type="button" className="ae-btn ae-btn--ghost" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
             {spec && <button type="button" className="ae-btn ae-btn--ghost" disabled={busy} onClick={() => save(true)}>Remove</button>}
           </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-type Check = {
-  ready: boolean;
-  steps: { node_id: string; service_id: string | null; name: string; version: string | null; problems: string[] }[];
-  problems: string[];
-  warnings: string[];
-};
-
-/** Solution page: download the solution as a bundle that runs on any computer with Docker. */
-export function SolutionBundle({ solutionId }: { solutionId: string }) {
-  const [check, setCheck] = useState<Check | null>(null);
-
-  useEffect(() => {
-    fetch(`/api/solutions/${encodeURIComponent(solutionId)}/bundle/check`, { credentials: "include", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(setCheck)
-      .catch(() => setCheck(null));
-  }, [solutionId]);
-
-  if (!check) return null;
-  const blocked = check.steps.filter((s) => s.problems.length);
-
-  return (
-    <section className="card solution-bundle" style={{ padding: 30, marginTop: 20 }} aria-label="Take it away">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0 }}>Take it away</h2>
-          <p style={{ color: "var(--ink-600)", margin: "6px 0 0" }}>
-            Download this solution as a bundle and run it on your own computer with Docker: the same services, settings and orchestrator, started with one command.
-          </p>
-        </div>
-        {check.ready ? (
-          <a className="ae-btn ae-btn--primary" href={`/api/solutions/${encodeURIComponent(solutionId)}/bundle`} download>
-            <Download size={15} aria-hidden="true" /> Download bundle
-          </a>
-        ) : (
-          <button type="button" className="ae-btn ae-btn--secondary" disabled>
-            <Download size={15} aria-hidden="true" /> Download bundle
-          </button>
-        )}
-      </div>
-
-      {check.ready && check.warnings.length > 0 && (
-        <ul className="solution-bundle__warnings">
-          {check.warnings.map((w) => <li key={w}><TriangleAlert size={14} aria-hidden="true" /> {w}</li>)}
-        </ul>
-      )}
-      {!check.ready && (
-        <div style={{ marginTop: 14 }}>
-          <p style={{ margin: "0 0 6px" }}>Not available yet. Every service in the solution must be portable and say how to run it elsewhere:</p>
-          <ul className="solution-bundle__problems">
-            {check.problems.map((p) => <li key={p}>{p}</li>)}
-            {blocked.map((s) => <li key={s.node_id}><strong>{s.name}</strong> {s.problems.join("; ")}.</li>)}
-          </ul>
         </div>
       )}
     </section>

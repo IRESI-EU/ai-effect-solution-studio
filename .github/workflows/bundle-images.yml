@@ -4,6 +4,11 @@ name: Bundle images
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Build only the images whose names contain this text (empty builds all)
+        required: false
+        default: ""
   push:
     branches: [feature/bundle-images]
     paths: [.github/workflows/bundle-images.yml]
@@ -16,6 +21,9 @@ env:
   WP3_ORCHESTRATOR_REF: b12cf2fce9b21f0d97d039514fc9d5a4a92681c3
   WP3_GERMANY_REF: ff66cd3741abe0f74c96c3bb4121555772a74a94
   VILLAS_REF: f2fbc82b5f7457c6c276260fd977e7a991d02f5e
+  WP3_DENMARK_REF: b12cf2fce9b21f0d97d039514fc9d5a4a92681c3
+  # The Dutch node's fork, as deployed on the AI-EFFECT server, with its git dependencies pinned.
+  WP3_DUTCH_REF: ba598b2459f9986dac4e37dcc5d7d3298f25dc3a
 
 jobs:
   build:
@@ -42,6 +50,11 @@ jobs:
             ref_var: WP3_GERMANY_REF
             context: use-cases
             file: use-cases/germany-node/services/villas_chronics/Dockerfile
+            # VILLASnode asks for huge pages by default, which Kubernetes pods do not get unless they
+            # request them. With this line it uses ordinary memory, so the same image runs everywhere.
+            pin_file: use-cases/germany-node/chronics.conf.template
+            pins: 1i hugepages = 0
+            tag_suffix: -heap
           - name: aie-germany-output-formatter
             repo: AI-EFFECT/ai-effect-wp3
             ref_var: WP3_GERMANY_REF
@@ -53,19 +66,62 @@ jobs:
             context: .
             file: packaging/docker/Dockerfile.debian
             target: app
+          - name: aie-denmark-config-assistant
+            repo: AI-EFFECT/ai-effect-wp3
+            ref_var: WP3_DENMARK_REF
+            context: use-cases/denmark-node
+            file: use-cases/denmark-node/services/config_assistant/Dockerfile
+          - name: aie-denmark-topology-generator
+            repo: AI-EFFECT/ai-effect-wp3
+            ref_var: WP3_DENMARK_REF
+            context: use-cases/denmark-node
+            file: use-cases/denmark-node/services/topology_generator/Dockerfile
+          - name: aie-denmark-draw-topology
+            repo: AI-EFFECT/ai-effect-wp3
+            ref_var: WP3_DENMARK_REF
+            context: use-cases/denmark-node
+            file: use-cases/denmark-node/services/draw_topology/Dockerfile
+          - name: aie-dutch-grid-synth
+            repo: paulban/ai-effect-wp3
+            ref_var: WP3_DUTCH_REF
+            context: use-cases/dutch_node
+            file: use-cases/dutch_node/data_synthesizer/Dockerfile
+            pin_file: use-cases/dutch_node/data_synthesizer/requirements.txt
+            freeze: .github/bundle-images/aie-dutch-grid-synth.txt
+            pins: >-
+              s#grid-synthesizer.git$#grid-synthesizer.git@b36740438a95db60d30f3681daa72a26e1d2dd73#
+          - name: aie-dutch-benchmarking
+            repo: paulban/ai-effect-wp3
+            ref_var: WP3_DUTCH_REF
+            context: use-cases/dutch_node
+            file: use-cases/dutch_node/benchmarking/Dockerfile
+            pin_file: use-cases/dutch_node/benchmarking/requirements.txt
+            freeze: .github/bundle-images/aie-dutch-benchmarking.txt
+            pins: >-
+              s#grid2evaluate.git$#grid2evaluate.git@5b696493d3391052d471f1e6ea6ab25775985e6a#;
+              s#grid2benchmark.git@main$#grid2benchmark.git@b90860bfd06c68378592573ca89e77e9a05693b4#;
+              s#grid2op.git@env_recorder$#grid2op.git@b8376c4e1c13980b50505a21ff0b4a5c22927bfa#
     steps:
+      - name: Selected
+        id: pick
+        run: |
+          only="${{ inputs.only }}"
+          case "${{ matrix.name }}" in *"$only"*) echo "go=true" >> "$GITHUB_OUTPUT" ;; *) echo "go=false" >> "$GITHUB_OUTPUT"; echo "Skipped (only: $only)" ;; esac
+
       - name: Source commit
         id: src
+        if: steps.pick.outputs.go == 'true'
         run: |
           ref="${{ env[matrix.ref_var] }}"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          echo "tag=${ref:0:12}" >> "$GITHUB_OUTPUT"
+          echo "tag=${ref:0:12}${{ matrix.tag_suffix }}" >> "$GITHUB_OUTPUT"
 
       - name: Free disk space
-        if: matrix.name == 'aie-villas-node'
+        if: steps.pick.outputs.go == 'true' && matrix.name == 'aie-villas-node'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
 
       - uses: actions/checkout@v4
+        if: steps.pick.outputs.go == 'true'
         with:
           repository: ${{ matrix.repo }}
           ref: ${{ steps.src.outputs.ref }}
@@ -73,16 +129,38 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.go == 'true' && matrix.freeze
+        with:
+          path: self
+          sparse-checkout: .github/bundle-images
+          persist-credentials: false
+
+      - name: Apply the recorded source changes
+        if: steps.pick.outputs.go == 'true' && matrix.pins
+        run: |
+          f="src/${{ matrix.pin_file }}"
+          [ -n "$(tail -c1 "$f")" ] && echo >> "$f"
+          sed -i -E '${{ matrix.pins }}' "$f"
+          if [ -n "${{ matrix.freeze }}" ]; then
+            # Install exactly the versions that run on the platform (see the file's header).
+            grep -v '^#' "self/${{ matrix.freeze }}" >> "$f"
+          fi
+          cat "$f"
+          if grep -E '@ git\+|^git\+' "$f" | grep -vE '@[0-9a-f]{40}$'; then echo "Unpinned git dependency" >&2; exit 1; fi
+
       - name: Bake the service's data into the image
-        if: matrix.data
+        if: steps.pick.outputs.go == 'true' && matrix.data
         run: |
           cp "src/${{ matrix.file }}" bundle.Dockerfile
           echo "COPY ${{ matrix.data }} /data" >> bundle.Dockerfile
           echo "file=bundle.Dockerfile" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
+        if: steps.pick.outputs.go == 'true'
 
       - uses: docker/login-action@v3
+        if: steps.pick.outputs.go == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -90,6 +168,7 @@ jobs:
 
       - name: Build and push
         id: push
+        if: steps.pick.outputs.go == 'true'
         uses: docker/build-push-action@v6
         with:
           context: src/${{ matrix.context }}
@@ -106,6 +185,7 @@ jobs:
             org.opencontainers.image.description=${{ matrix.name }} for AI-EFFECT solution bundles, built from ${{ matrix.repo }} at ${{ steps.src.outputs.ref }}
 
       - name: Record the digest
+        if: steps.pick.outputs.go == 'true'
         run: |
           echo "### ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
           echo "\`ghcr.io/iresi-eu/${{ matrix.name }}:${{ steps.src.outputs.tag }}@${{ steps.push.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
