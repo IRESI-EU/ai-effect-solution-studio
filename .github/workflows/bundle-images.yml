@@ -50,6 +50,11 @@ jobs:
             ref_var: WP3_GERMANY_REF
             context: use-cases
             file: use-cases/germany-node/services/villas_chronics/Dockerfile
+            # VILLASnode asks for huge pages by default, which Kubernetes pods do not get unless they
+            # request them. With this line it uses ordinary memory, so the same image runs everywhere.
+            pin_file: use-cases/germany-node/chronics.conf.template
+            pins: 1i hugepages = 0
+            tag_suffix: -heap
           - name: aie-germany-output-formatter
             repo: AI-EFFECT/ai-effect-wp3
             ref_var: WP3_GERMANY_REF
@@ -107,7 +112,7 @@ jobs:
         run: |
           ref="${{ env[matrix.ref_var] }}"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          echo "tag=${ref:0:12}" >> "$GITHUB_OUTPUT"
+          echo "tag=${ref:0:12}${{ matrix.tag_suffix }}" >> "$GITHUB_OUTPUT"
 
       - name: Free disk space
         if: steps.pick.outputs.go == 'true' && matrix.name == 'aie-villas-node'
@@ -122,12 +127,12 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Pin the git dependencies
+      - name: Apply the recorded source changes
         if: steps.pick.outputs.go == 'true' && matrix.pins
         run: |
           f="src/${{ matrix.pin_file }}"
           [ -n "$(tail -c1 "$f")" ] && echo >> "$f"
-          sed -i -E "${{ matrix.pins }}" "$f"
+          sed -i -E '${{ matrix.pins }}' "$f"
           cat "$f"
           if grep -E '@ git\+|^git\+' "$f" | grep -vE '@[0-9a-f]{40}$'; then echo "Unpinned git dependency" >&2; exit 1; fi
 
