@@ -12,7 +12,8 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { countServiceConnections, countServiceNodes } from "../../../lib/solution-design";
-import { SolutionBundle } from "../../../components/run-elsewhere";
+import { ShowcaseShare, WaysToRun } from "../../../components/ways-to-run";
+import { useAuth } from "../../../components/auth-context";
 
 type Deployment = {
   id: string;
@@ -35,6 +36,7 @@ type SolutionWorkspace = {
   created_at: string;
   updated_at: string;
   deployments: Deployment[];
+  created_by_user_id?: string | null;
 };
 
 type SyncSummary = {
@@ -56,6 +58,8 @@ export default function SolutionDetailsPage({
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [syncSummary, setSyncSummary] = useState<SyncSummary | null>(null);
+  const { user } = useAuth();
+  const canEdit = !!solution && !!user && (user.role === "platform_admin" || user.id === solution.created_by_user_id);
 
   async function loadSolution(id: string) {
     const res = await fetch(`/api/solutions/${id}/workspace`);
@@ -245,7 +249,11 @@ export default function SolutionDetailsPage({
                   {refreshing ? "Refreshing..." : "Refresh status"}
                 </button>
 
-                {solution.status !== "archived" ? (
+                {!canEdit ? (
+                  <span className="badge" style={{ alignSelf: "center", background: "var(--brand-50, #f1edff)", color: "var(--brand-600)" }}>
+                    Shared showcase, view only
+                  </span>
+                ) : solution.status !== "archived" ? (
                   <Link
                     href={`/builder?solutionId=${solution.id}`}
                     style={{
@@ -431,7 +439,8 @@ export default function SolutionDetailsPage({
             </div>
           </section>
 
-          <SolutionBundle solutionId={solution.id} />
+          <WaysToRun solutionId={solution.id} canRun={solution.status !== "archived"} />
+          {canEdit && <ShowcaseShare solutionId={solution.id} />}
 
           <section
             className="card"

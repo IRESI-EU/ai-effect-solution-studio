@@ -10,6 +10,7 @@ from app.models.deployment import Deployment
 from app.models.run_output_snapshot import RunOutputSnapshot  # noqa: F401  (table creation)
 from app.models.run_record import RunRecord  # noqa: F401  (table creation)
 from app.models.access_token import AccessToken  # noqa: F401  (table creation)
+from app.models.solution_showcase import SolutionShowcase  # noqa: F401  (table creation)
 from app.models.operation_contract import OperationContract
 from app.models.service import Service
 from app.models.solution import Solution
@@ -29,6 +30,8 @@ from app.routers.service_settings import router as service_settings_router
 from app.routers.runs import router as runs_router
 from app.routers.bundles import router as bundles_router
 from app.routers.access_tokens import router as access_tokens_router
+from app.routers.showcases import router as showcases_router
+from app.services.showcases import can_use_solution
 from app.design_ai.router import router as design_ai_router
 from app.design_ai.usage import DesignAIUsage  # noqa: F401  (table creation)
 from app.schemas.data_reference import DataReferencePreviewRequest
@@ -103,6 +106,7 @@ app.include_router(service_settings_router)
 app.include_router(runs_router)
 app.include_router(bundles_router)
 app.include_router(access_tokens_router)
+app.include_router(showcases_router)
 app.include_router(design_ai_router)
 app.include_router(auth_router)
 app.include_router(admin_users_router)
@@ -890,20 +894,19 @@ def get_solution_workspace(
 
     if not solution:
         raise HTTPException(status_code=404, detail="Solution not found")
-    if not can_manage_owned_record(user, solution.created_by_user_id):
+    if not can_use_solution(db, user, solution):
         raise HTTPException(status_code=403, detail="You can only access your own solutions")
 
     hydrated_nodes = hydrate_solution_service_references(db, solution.nodes, user)
 
-    deployments = (
-        db.query(Deployment)
-        .filter(
-            Deployment.solution_id == solution.id,
-            Deployment.is_archived == False,
-        )
-        .order_by(Deployment.created_at.desc())
-        .all()
+    deployments_query = db.query(Deployment).filter(
+        Deployment.solution_id == solution.id,
+        Deployment.is_archived == False,
     )
+    if not can_manage_owned_record(user, solution.created_by_user_id):
+        # Someone viewing a showcase sees only their own runs of it.
+        deployments_query = deployments_query.filter(Deployment.created_by_user_id == user.id)
+    deployments = deployments_query.order_by(Deployment.created_at.desc()).all()
 
     return {
         "id": solution.id,
@@ -929,7 +932,7 @@ def get_solution(
 
     if not solution:
         raise HTTPException(status_code=404, detail="Solution not found")
-    if not can_manage_owned_record(user, solution.created_by_user_id):
+    if not can_use_solution(db, user, solution):
         raise HTTPException(status_code=403, detail="You can only access your own solutions")
 
     hydrated_nodes = hydrate_solution_service_references(db, solution.nodes, user)

@@ -33,6 +33,9 @@ TOKEN_ROUTES = {
     ("POST", "/runs/{workflow_id}/run-again"),
     ("GET", "/solutions/{solution_id}/bundle/check"),
     ("GET", "/solutions/{solution_id}/bundle"),
+    ("GET", "/solutions/{solution_id}/bundle/kubernetes"),
+    ("GET", "/solutions/{solution_id}/bundle/cloud-init"),
+    ("GET", "/showcases"),
 }
 
 
