@@ -87,6 +87,7 @@ jobs:
             context: use-cases/dutch_node
             file: use-cases/dutch_node/data_synthesizer/Dockerfile
             pin_file: use-cases/dutch_node/data_synthesizer/requirements.txt
+            freeze: .github/bundle-images/aie-dutch-grid-synth.txt
             pins: >-
               s#grid-synthesizer.git$#grid-synthesizer.git@b36740438a95db60d30f3681daa72a26e1d2dd73#
           - name: aie-dutch-benchmarking
@@ -95,6 +96,7 @@ jobs:
             context: use-cases/dutch_node
             file: use-cases/dutch_node/benchmarking/Dockerfile
             pin_file: use-cases/dutch_node/benchmarking/requirements.txt
+            freeze: .github/bundle-images/aie-dutch-benchmarking.txt
             pins: >-
               s#grid2evaluate.git$#grid2evaluate.git@5b696493d3391052d471f1e6ea6ab25775985e6a#;
               s#grid2benchmark.git@main$#grid2benchmark.git@b90860bfd06c68378592573ca89e77e9a05693b4#;
@@ -127,12 +129,23 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.go == 'true' && matrix.freeze
+        with:
+          path: self
+          sparse-checkout: .github/bundle-images
+          persist-credentials: false
+
       - name: Apply the recorded source changes
         if: steps.pick.outputs.go == 'true' && matrix.pins
         run: |
           f="src/${{ matrix.pin_file }}"
           [ -n "$(tail -c1 "$f")" ] && echo >> "$f"
           sed -i -E '${{ matrix.pins }}' "$f"
+          if [ -n "${{ matrix.freeze }}" ]; then
+            # Install exactly the versions that run on the platform (see the file's header).
+            grep -v '^#' "self/${{ matrix.freeze }}" >> "$f"
+          fi
           cat "$f"
           if grep -E '@ git\+|^git\+' "$f" | grep -vE '@[0-9a-f]{40}$'; then echo "Unpinned git dependency" >&2; exit 1; fi
 
