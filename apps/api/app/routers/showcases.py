@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.dependencies.auth import get_current_user, require_admin
+from app.models.deployment import Deployment
 from app.models.service import Service
 from app.models.solution import Solution
 from app.models.solution_showcase import SolutionShowcase
@@ -22,9 +24,35 @@ from app.services.showcases import get_showcase
 
 router = APIRouter(tags=["showcases"])
 
+# Words that keep their capitals in readable step names.
+ACRONYMS = {"villas": "VILLAS", "api": "API", "pv": "PV", "ev": "EV", "llm": "LLM"}
+
 
 class ShowcaseRequest(BaseModel):
     summary: str | None = Field(default=None, max_length=600)
+
+
+def readable_step(name: str | None, operation: str | None = None) -> tuple[str, str]:
+    """Imported services are named like "data_provider1 / ProvideData": give "Data provider", "Provide data"."""
+    key, _, op = (name or "").partition(" / ")
+    base = re.sub(r"\d+$", "", key.strip()).replace("_", " ").replace("-", " ")
+    base = " ".join(base.split())
+    title = (base[:1].upper() + base[1:].lower()) if base else (name or "Step")
+    title = " ".join(ACRONYMS.get(w.lower(), w) for w in title.split())
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", (op or operation or "").strip()).lower()
+    return title, (words[:1].upper() + words[1:])
+
+
+def _last_run(db: Session, solution: Solution) -> dict | None:
+    run = (
+        db.query(Deployment)
+        .filter(Deployment.solution_id == solution.id, Deployment.is_archived == False)  # noqa: E712
+        .order_by(Deployment.created_at.desc())
+        .first()
+    )
+    if run is None:
+        return None
+    return {"status": run.status, "started_at": run.created_at, "updated_at": run.updated_at}
 
 
 def _steps(db: Session, solution: Solution) -> list[dict]:
@@ -35,9 +63,13 @@ def _steps(db: Session, solution: Solution) -> list[dict]:
             continue
         service = db.query(Service).filter(Service.id == ref.get("id")).first() if ref.get("id") else None
         hosting = get_hosting(service) if service else {}
+        name = service.name if service else ref.get("name")
+        title, operation = readable_step(name, service.operation_name if service else ref.get("operation_name"))
         steps.append({
             "node_id": node.get("id"),
-            "name": service.name if service else ref.get("name"),
+            "name": name,
+            "title": title,
+            "operation": operation,
             "owner_node": service.owner_node if service else None,
             "runs_at": hosting.get("runs_at", "hub"),
             "site": hosting.get("site"),
@@ -58,6 +90,8 @@ def _card(db: Session, solution: Solution, showcase: SolutionShowcase) -> dict:
         "summary": showcase.summary,
         "published_at": showcase.published_at,
         "steps": steps,
+        "nodes": sorted({s["owner_node"] for s in steps if s["owner_node"]}),
+        "last_run": _last_run(db, solution),
         "options": {
             "hosted": True,
             "api": True,

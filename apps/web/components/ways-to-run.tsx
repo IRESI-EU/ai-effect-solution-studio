@@ -74,8 +74,10 @@ export function WaysToRun({ solutionId, canRun = true }: { solutionId: string; c
 
   const snippet = [
     `export AIE_TOKEN=<your access token>`,
-    `curl -s -X POST "${origin}/api/solutions/${solutionId}/runs" \\`,
-    `  -H "Authorization: Bearer $AIE_TOKEN" -H "Content-Type: application/json" -d '{}'`,
+    `curl -s -X POST \\`,
+    `  "${origin}/api/solutions/${solutionId}/runs" \\`,
+    `  -H "Authorization: Bearer $AIE_TOKEN" \\`,
+    `  -H "Content-Type: application/json" -d '{}'`,
   ].join("\n");
 
   const download = (path: string, label: string, ready: boolean) =>
@@ -98,7 +100,8 @@ export function WaysToRun({ solutionId, canRun = true }: { solutionId: string; c
         computer, on a Kubernetes cluster or on a virtual machine in any cloud.
       </p>
 
-      <div className="ways__grid">
+      <h3 className="ways__group">On the platform</h3>
+      <div className="ways__grid ways__grid--two">
         <Option icon={<Server size={18} />} title="On AI-EFFECT" where="The platform's servers; node-hosted steps through the hub gateway"
           action={canRun ? (
             <button type="button" className="ae-btn ae-btn--primary" disabled={starting} onClick={runNow}>
@@ -116,7 +119,11 @@ export function WaysToRun({ solutionId, canRun = true }: { solutionId: string; c
             <Copy size={14} aria-hidden="true" /> {copied ? "Copied" : "Copy"}
           </button>
         </Option>
+      </div>
 
+      <h3 className="ways__group">On your own infrastructure</h3>
+      <p className="ways__group-lead">Download everything needed to run it yourself. Nothing stays connected to AI-EFFECT.</p>
+      <div className="ways__grid ways__grid--three">
         <Option icon={<Laptop size={18} />} title="Your computer" where="Docker Desktop on Windows or macOS, or Docker on Linux"
           action={download("", "Docker bundle", docker)}>
           {docker ? "One command (run.sh or run.ps1) starts the services and the orchestrator, runs the workflow and saves the results." : <Blocked items={check ? blockers(check) : ["Checking..."]} />}
@@ -134,9 +141,12 @@ export function WaysToRun({ solutionId, canRun = true }: { solutionId: string; c
       </div>
 
       {check && check.warnings.length > 0 && (docker || kube) && (
-        <ul className="solution-bundle__warnings">
-          {check.warnings.map((w) => <li key={w}><TriangleAlert size={14} aria-hidden="true" /> {w}</li>)}
-        </ul>
+        <div className="ways__notes">
+          <p>Before you download:</p>
+          <ul className="solution-bundle__warnings">
+            {check.warnings.map((w) => <li key={w}><TriangleAlert size={14} aria-hidden="true" /> {w}</li>)}
+          </ul>
+        </div>
       )}
     </section>
   );
@@ -183,7 +193,7 @@ export function ShowcaseShare({ solutionId }: { solutionId: string }) {
       <h2 style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}><Share2 size={18} aria-hidden="true" /> Showcase</h2>
       <p style={{ color: "var(--ink-600)", margin: "6px 0 10px" }}>
         {state.showcase
-          ? "Shared: every signed-in user sees this solution under Showcases and can run or download it. Only you and its owner can change it."
+          ? "Shared: every signed-in user sees this solution under Showcases and can run or download it. Only its owner and administrators can change it."
           : "Share this solution with every signed-in user under Showcases, so nodes can see it run and take it away."}
       </p>
       <textarea className="ae-input" rows={2} maxLength={600} value={summary} onChange={(e) => setSummary(e.target.value)}

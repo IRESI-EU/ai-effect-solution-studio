@@ -67,18 +67,41 @@ class TestShowcases:
         assert shared.status_code == 200 and shared.json()["showcase"] is True
 
         assert member.get(f"/solutions/{published}").status_code == 200
-        assert member.get(f"/solutions/{published}/workspace").status_code == 200
+        workspace = member.get(f"/solutions/{published}/workspace")
+        assert workspace.status_code == 200 and workspace.json()["showcase"] is True
         cards = {c["id"]: c for c in member.get("/showcases").json()}
         card = cards[published]
         assert card["summary"] == "German chronics, three ways to run."
         assert card["options"] == {"hosted": True, "api": True, "node": False, "docker": True, "kubernetes": True, "cloud_vm": True}
         assert [s["name"] for s in card["steps"]] == ["Opt Provider", "Opt Chronics"]
+        assert [s["title"] for s in card["steps"]] == ["Opt provider", "Opt chronics"]
+        assert card["last_run"] is None
         # Viewing is not editing.
         assert member.put(f"/solutions/{published}", json={"name": "Mine now", "nodes": [], "edges": []}).status_code == 403
 
         assert client.delete(f"/solutions/{published}/showcase").json()["showcase"] is False
         assert member.get(f"/solutions/{published}").status_code == 403
         assert published not in {c["id"] for c in member.get("/showcases").json()}
+
+    def test_step_names_read_as_words(self):
+        from app.routers.showcases import readable_step
+        assert readable_step("data_provider1 / ProvideData") == ("Data provider", "Provide data")
+        assert readable_step("benchmark-runner / RunBenchmark") == ("Benchmark runner", "Run benchmark")
+        assert readable_step("Input Provider1", "GetConfiguration") == ("Input provider", "Get configuration")
+        assert readable_step("Plain", "") == ("Plain", "")
+        assert readable_step("villas_chronics1 / GenerateChronics") == ("VILLAS chronics", "Generate chronics")
+
+    def test_a_card_shows_the_latest_run(self, client, member, published, session_factory):
+        from datetime import datetime, timedelta
+        from app.models.deployment import Deployment
+        client.put(f"/solutions/{published}/showcase", json={})
+        with session_factory() as db:
+            now = datetime.utcnow()
+            db.add(Deployment(id="d-old", workflow_id="wf-old", solution_id=published, name="x", status="failed", created_at=now - timedelta(hours=2), updated_at=now - timedelta(hours=2)))
+            db.add(Deployment(id="d-new", workflow_id="wf-new", solution_id=published, name="x", status="completed", created_at=now, updated_at=now))
+            db.commit()
+        card = {c["id"]: c for c in member.get("/showcases").json()}[published]
+        assert card["last_run"]["status"] == "completed"
 
     def test_archived_solutions_cannot_be_shared(self, client, session_factory, published):
         from app.models.solution import Solution

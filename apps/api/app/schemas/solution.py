@@ -36,6 +36,7 @@ class SolutionRead(BaseModel):
 
 class SolutionWithDeploymentsRead(SolutionRead):
     deployments: list["DeploymentRead"] = []
+    showcase: bool = False
 
 
 from app.schemas.deployment import DeploymentRead
