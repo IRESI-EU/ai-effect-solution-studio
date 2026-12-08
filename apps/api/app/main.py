@@ -31,7 +31,7 @@ from app.routers.runs import router as runs_router
 from app.routers.bundles import router as bundles_router
 from app.routers.access_tokens import router as access_tokens_router
 from app.routers.showcases import router as showcases_router
-from app.services.showcases import can_use_solution
+from app.services.showcases import can_use_solution, get_showcase
 from app.design_ai.router import router as design_ai_router
 from app.design_ai.usage import DesignAIUsage  # noqa: F401  (table creation)
 from app.schemas.data_reference import DataReferencePreviewRequest
@@ -919,6 +919,7 @@ def get_solution_workspace(
         "updated_at": solution.updated_at,
         "created_by_user_id": solution.created_by_user_id,
         "deployments": deployments,
+        "showcase": get_showcase(db, solution.id) is not None,
     }
 
 

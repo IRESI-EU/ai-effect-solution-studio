@@ -6,7 +6,7 @@ import {
   ReactFlow,
   Background,
   Controls,
-  MiniMap,
+  Position,
   type Edge,
   type Node,
 } from "@xyflow/react";
@@ -37,6 +37,7 @@ type SolutionWorkspace = {
   updated_at: string;
   deployments: Deployment[];
   created_by_user_id?: string | null;
+  showcase?: boolean;
 };
 
 type SyncSummary = {
@@ -150,6 +151,13 @@ export default function SolutionDetailsPage({
     init();
   }, [params]);
 
+  // Read-only diagram: steps run left to right, so connect them side to side.
+  const previewNodes = useMemo(
+    () => (solution?.nodes || []).map((node) => ({ ...node, sourcePosition: Position.Right, targetPosition: Position.Left })),
+    [solution?.nodes],
+  );
+  const shownStatus = solution ? (solution.showcase && solution.status !== "archived" ? "showcase" : solution.status) : "";
+
   const sortedDeployments = useMemo(() => {
     return [...(solution?.deployments || [])].sort(
       (a, b) =>
@@ -221,9 +229,9 @@ export default function SolutionDetailsPage({
 
                 <span
                   className="badge"
-                  style={solutionStatusBadgeStyle(solution.status)}
+                  style={solutionStatusBadgeStyle(shownStatus)}
                 >
-                  {solution.status}
+                  {shownStatus === "showcase" ? "Showcase" : shownStatus}
                 </span>
 
                 <p className="page-header__lead">
@@ -310,7 +318,7 @@ export default function SolutionDetailsPage({
                 marginTop: 24,
               }}
             >
-              <Info label="Solution status" value={solution.status} />
+              <Info label="Solution status" value={shownStatus === "showcase" ? "Showcase" : solution.status} />
               <Info
                 label="Services"
                 value={String(countServiceNodes(solution.nodes))}
@@ -432,9 +440,8 @@ export default function SolutionDetailsPage({
                   lineHeight: 1.6,
                 }}
               >
-                Deployment records are linked to this solution and synchronized
-                with the orchestrator status. Archived deployments are hidden
-                from this active history but retained for audit.
+                Every run of this solution is listed under Deployment history below.
+                Archived runs are hidden from it but kept.
               </div>
             </div>
           </section>
@@ -476,16 +483,16 @@ export default function SolutionDetailsPage({
               }}
             >
               <ReactFlow
-                nodes={solution.nodes}
+                nodes={previewNodes}
                 edges={solution.edges}
                 nodesDraggable={false}
                 nodesConnectable={false}
                 elementsSelectable={false}
                 fitView
+                fitViewOptions={{ padding: 0.12 }}
               >
                 <Background />
-                <Controls />
-                <MiniMap />
+                <Controls showInteractive={false} />
               </ReactFlow>
             </div>
           </section>
@@ -763,6 +770,10 @@ function statusBadgeStyle(status: string) {
 
 function solutionStatusBadgeStyle(status: string) {
   const normalized = status.toLowerCase();
+
+  if (normalized === "showcase") {
+    return { background: "var(--success-50, #e8f6ee)", color: "var(--success-700, #1d6b3e)" };
+  }
 
   if (normalized === "archived") {
     return { background: "var(--surface-sunken)", color: "var(--ink-600)" };
